@@ -1,0 +1,169 @@
+<%- include('../partials/admin-header', { pageTitle: 'Promociones' }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Promociones</h1>
+    <p>Solo las promociones encendidas y dentro de su rango de vigencia se muestran en la web pública.</p>
+  </div>
+</div>
+
+<!-- Crear nueva promoción -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Nueva Promoción</h2>
+  </div>
+  <div class="panel-body">
+    <form action="/admin/promociones" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="grid-3">
+        <div class="field">
+          <label for="pr_titulo">Título *</label>
+          <input id="pr_titulo" name="titulo" type="text" class="input" required placeholder="Ej. Escapada Carnaval Río Chico" />
+        </div>
+        <div class="field">
+          <label for="pr_badge">Etiqueta / Badge</label>
+          <input id="pr_badge" name="badge" type="text" class="input" value="Promo Especial" placeholder="Ej. Oferta Solar" />
+        </div>
+        <div class="field">
+          <label for="pr_order">Orden</label>
+          <input id="pr_order" name="sort_order" type="number" class="input mono" value="<%= promos.length + 1 %>" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="pr_desc">Descripción</label>
+          <textarea id="pr_desc" name="descripcion" class="textarea" placeholder="Qué incluye la promoción..."></textarea>
+        </div>
+        <div class="field">
+          <label for="pr_cond">Condiciones</label>
+          <textarea id="pr_cond" name="condiciones" class="textarea" placeholder="Mínimo de noches, restricciones o fechas especiales..."></textarea>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="pr_inicio">Fecha inicio vigencia</label>
+          <input id="pr_inicio" name="fecha_inicio" type="date" class="input mono" />
+        </div>
+        <div class="field">
+          <label for="pr_fin">Fecha fin vigencia</label>
+          <input id="pr_fin" name="fecha_fin" type="date" class="input mono" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="pr_file">Subir imagen de promoción</label>
+          <input id="pr_file" name="imagen" type="file" accept="image/*" class="input" />
+        </div>
+        <div class="field">
+          <label for="pr_img_url">O URL / ruta de imagen</label>
+          <input id="pr_img_url" name="imagen_url" type="text" class="input" placeholder="/images/piscina-24h.jpg o https://..." />
+        </div>
+      </div>
+
+      <div class="inline-actions" style="justify-content:space-between;">
+        <label class="checkbox-row">
+          <input type="checkbox" name="is_active" checked /> Activar inmediatamente (si está en vigencia)
+        </label>
+        <button type="submit" class="btn btn-primary">Crear Promoción</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Lista de promociones -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Promociones Registradas (<%= promos.length %>)</h2>
+  </div>
+  <div class="panel-body" style="display:flex;flex-direction:column;gap:18px;">
+    <% if (promos.length === 0) { %>
+      <p style="margin:0;color:var(--neutral-40);">Aún no hay promociones registradas.</p>
+    <% } %>
+
+    <% promos.forEach(function(p) {
+      const fInicio = p.fecha_inicio ? new Date(p.fecha_inicio).toISOString().slice(0, 10) : '';
+      const fFin = p.fecha_fin ? new Date(p.fecha_fin).toISOString().slice(0, 10) : '';
+    %>
+      <div class="card" style="padding:18px;background:var(--arena-marfil);">
+        <div class="inline-actions" style="justify-content:space-between;margin-bottom:14px;">
+          <div class="inline-actions">
+            <img src="<%= p.imagen_url || '/images/piscina-24h.jpg' %>" alt="<%= p.titulo %>" class="thumb-sm" />
+            <div>
+              <strong style="font-size:17px;"><%= p.titulo %></strong><br />
+              <span class="pill <%= p.estado_vigencia === 'vigente' ? 'pill-eco' : (p.estado_vigencia === 'programada' ? 'pill-coastal' : (p.estado_vigencia === 'vencida' ? 'pill-danger' : 'pill-muted')) %>">
+                <%= p.estado_vigencia.toUpperCase() %>
+              </span>
+              <span class="pill pill-solar"><%= p.badge %></span>
+            </div>
+          </div>
+
+          <div class="inline-actions">
+            <form action="/admin/promociones/<%= p.id %>/toggle" method="POST">
+              <button type="submit" class="btn btn-outline btn-sm">
+                <%= p.is_active ? 'Apagar Promo' : 'Encender Promo' %>
+              </button>
+            </form>
+            <form action="/admin/promociones/<%= p.id %>/delete" method="POST" data-confirm="¿Eliminar la promoción '<%= p.titulo %>'?">
+              <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+            </form>
+          </div>
+        </div>
+
+        <form action="/admin/promociones/<%= p.id %>/update" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="grid-3">
+            <div class="field">
+              <label>Título</label>
+              <input name="titulo" type="text" class="input" value="<%= p.titulo %>" required />
+            </div>
+            <div class="field">
+              <label>Badge</label>
+              <input name="badge" type="text" class="input" value="<%= p.badge %>" />
+            </div>
+            <div class="field">
+              <label>Orden</label>
+              <input name="sort_order" type="number" class="input mono" value="<%= p.sort_order %>" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Descripción</label>
+              <textarea name="descripcion" class="textarea" style="min-height:72px;"><%= p.descripcion %></textarea>
+            </div>
+            <div class="field">
+              <label>Condiciones</label>
+              <textarea name="condiciones" class="textarea" style="min-height:72px;"><%= p.condiciones %></textarea>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label>Inicio vigencia</label>
+              <input name="fecha_inicio" type="date" class="input mono" value="<%= fInicio %>" />
+            </div>
+            <div class="field">
+              <label>Fin vigencia</label>
+              <input name="fecha_fin" type="date" class="input mono" value="<%= fFin %>" />
+            </div>
+            <div class="field">
+              <label>Reemplazar imagen (opcional)</label>
+              <input name="imagen" type="file" accept="image/*" class="input" style="padding:8px;" />
+              <input type="hidden" name="imagen_url" value="<%= p.imagen_url %>" />
+            </div>
+          </div>
+
+          <div class="inline-actions" style="justify-content:space-between;">
+            <label class="checkbox-row">
+              <input type="checkbox" name="is_active" <%= p.is_active ? 'checked' : '' %> /> Activa
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm">Guardar Cambios</button>
+          </div>
+        </form>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<%- include('../partials/admin-footer') %>

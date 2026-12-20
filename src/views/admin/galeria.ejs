@@ -1,0 +1,135 @@
+<%- include('../partials/admin-header', { pageTitle: 'Galería por Secciones' }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Galería por Secciones Generales</h1>
+    <p>Administra las fotografías de Hero, Historia, Piscina 24h, Cocina, Parrilla, Estacionamiento y Otras áreas con su texto alternativo SEO.</p>
+  </div>
+</div>
+
+<!-- Filtro por sección -->
+<div class="tabs-bar">
+  <a href="/admin/galeria" class="tab-pill <%= selectedSeccion === 'all' ? 'active' : '' %>">Todas las secciones</a>
+  <% secciones.forEach(function(sec) { %>
+    <a href="/admin/galeria?seccion=<%= sec.key %>" class="tab-pill <%= selectedSeccion === sec.key ? 'active' : '' %>"><%= sec.label %></a>
+  <% }) %>
+</div>
+
+<!-- Formulario subir nueva foto -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Subir / Agregar Fotografía General</h2>
+  </div>
+  <div class="panel-body">
+    <form action="/admin/galeria" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="grid-3">
+        <div class="field">
+          <label for="g_seccion">Sección general *</label>
+          <select id="g_seccion" name="seccion_general" class="select" required>
+            <% secciones.forEach(function(sec) { %>
+              <option value="<%= sec.key %>" <%= selectedSeccion === sec.key ? 'selected' : '' %>><%= sec.label %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="g_file">Subir archivo de imagen</label>
+          <input id="g_file" type="file" name="imagen" accept="image/*" class="input" />
+        </div>
+        <div class="field">
+          <label for="g_url">O URL / ruta de imagen</label>
+          <input id="g_url" type="text" name="url_o_ruta" class="input" placeholder="https://... o /images/..." />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="g_titulo">Título visible</label>
+          <input id="g_titulo" type="text" name="titulo" class="input" placeholder="Ej. Piscina iluminada 24h" />
+        </div>
+        <div class="field">
+          <label for="g_alt">Texto alternativo (alt_text SEO) *</label>
+          <input id="g_alt" type="text" name="alt_text" class="input" required placeholder="Ej. Piscina 24h en posada de Río Chico, Miranda" />
+        </div>
+        <div class="field">
+          <label for="g_order">Orden</label>
+          <input id="g_order" type="number" name="sort_order" value="1" class="input mono" />
+        </div>
+      </div>
+
+      <div class="inline-actions" style="justify-content:space-between;">
+        <label class="checkbox-row">
+          <input type="checkbox" name="es_portada" /> Marcar como foto principal de esta sección
+        </label>
+        <button type="submit" class="btn btn-primary">Guardar en Galería</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Grid de fotos -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Fotografías Cargadas (<%= photos.length %>)</h2>
+  </div>
+  <div class="panel-body">
+    <% if (photos.length === 0) { %>
+      <p style="margin:0;color:var(--neutral-40);">No hay fotos en esta sección todavía.</p>
+    <% } else { %>
+      <div class="photo-admin-grid">
+        <% photos.forEach(function(photo) { %>
+          <div class="photo-admin-card">
+            <img src="<%= photo.url_o_ruta %>" alt="<%= photo.alt_text || photo.titulo %>" />
+            <div class="photo-admin-body">
+              <div class="inline-actions" style="justify-content:space-between;">
+                <span class="pill pill-coastal"><%= photo.seccion_general %></span>
+                <% if (photo.es_portada) { %>
+                  <span class="pill pill-solar">★ Principal</span>
+                <% } %>
+              </div>
+
+              <form action="/admin/fotos/<%= photo.id %>/update" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:8px;">
+                <input type="hidden" name="redirect" value="/admin/galeria<%= selectedSeccion !== 'all' ? '?seccion=' + selectedSeccion : '' %>" />
+                <div class="field">
+                  <label>Título</label>
+                  <input type="text" name="titulo" value="<%= photo.titulo %>" class="input" style="padding:7px 10px;font-size:13px;" />
+                </div>
+                <div class="field">
+                  <label>Alt text (SEO)</label>
+                  <input type="text" name="alt_text" value="<%= photo.alt_text %>" class="input" style="padding:7px 10px;font-size:13px;" />
+                </div>
+                <div class="field">
+                  <label>Reemplazar imagen (opcional)</label>
+                  <input type="file" name="imagen" accept="image/*" class="input" style="padding:6px;font-size:12px;" />
+                </div>
+                <div class="inline-actions" style="justify-content:space-between;">
+                  <input type="number" name="sort_order" value="<%= photo.sort_order %>" class="input mono" style="width:68px;padding:6px 8px;" />
+                  <label class="checkbox-row" style="font-size:12px;">
+                    <input type="checkbox" name="es_portada" <%= photo.es_portada ? 'checked' : '' %> /> Principal
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-outline btn-sm">Actualizar Foto</button>
+              </form>
+
+              <div class="inline-actions" style="justify-content:space-between;padding-top:8px;border-top:1px solid var(--neutral-90);">
+                <% if (!photo.es_portada) { %>
+                  <form action="/admin/fotos/<%= photo.id %>/portada" method="POST">
+                    <input type="hidden" name="redirect" value="/admin/galeria<%= selectedSeccion !== 'all' ? '?seccion=' + selectedSeccion : '' %>" />
+                    <button type="submit" class="btn btn-solar btn-sm">Hacer Principal</button>
+                  </form>
+                <% } else { %>
+                  <span></span>
+                <% } %>
+                <form action="/admin/fotos/<%= photo.id %>/delete" method="POST" data-confirm="¿Eliminar esta fotografía de la galería?">
+                  <input type="hidden" name="redirect" value="/admin/galeria<%= selectedSeccion !== 'all' ? '?seccion=' + selectedSeccion : '' %>" />
+                  <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/admin-footer') %>

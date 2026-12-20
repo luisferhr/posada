@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= seo.title %></title>
+  <meta name="description" content="<%= seo.description %>" />
+  <meta name="keywords" content="<%= seo.keywords %>" />
+  <link rel="canonical" href="<%= seo.canonical %>" />
+
+  <!-- Open Graph / Redes Sociales -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_VE" />
+  <meta property="og:site_name" content="<%= posada.nombre %>" />
+  <meta property="og:title" content="<%= seo.title %>" />
+  <meta property="og:description" content="<%= seo.description %>" />
+  <meta property="og:url" content="<%= seo.canonical %>" />
+  <meta property="og:image" content="<%= seo.ogImage %>" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="<%= seo.title %>" />
+  <meta name="twitter:description" content="<%= seo.description %>" />
+  <meta name="twitter:image" content="<%= seo.ogImage %>" />
+
+  <link rel="icon" type="image/svg+xml" href="/images/logo-posada.svg" />
+
+  <!-- Google Fonts: Crimson Pro, Commissioner, Spline Sans Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Crimson+Pro:wght@600;700&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/css/design-system.css" />
+  <link rel="stylesheet" href="/css/public.css" />
+
+  <!-- Datos estructurados JSON-LD (LodgingBusiness) -->
+  <script type="application/ld+json"><%- seo.jsonLd %></script>
+</head>
+<body>
+  <!-- Navegación superior -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#inicio" class="brand" aria-label="Inicio - <%= posada.nombre %>">
+        <img src="/images/logo-posada.svg" alt="Logo <%= posada.nombre %>" class="brand-logo" width="48" height="48" />
+        <div class="brand-text">
+          <span class="brand-title"><%= posada.nombreCorto %></span>
+          <span class="brand-subtitle"><%= posada.ubicacion %> · Desde <%= posada.fundacion %></span>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a class="nav-link" href="#historia">Historia</a>
+        <% if (promos.length > 0) { %>
+          <a class="nav-link" href="#promociones">Promociones</a>
+        <% } %>
+        <a class="nav-link" href="#habitaciones">Habitaciones y Anexos</a>
+        <a class="nav-link" href="#galeria">Galería</a>
+        <a class="nav-link" href="#disponibilidad">Disponibilidad</a>
+        <a class="nav-link" href="#contacto">Contacto</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="#disponibilidad" class="btn btn-primary">Consulta Disponibilidad</a>
+        <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Abrir menú" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileNavDrawer" class="mobile-nav-drawer">
+      <a class="nav-link" href="#historia">Historia y Servicios</a>
+      <% if (promos.length > 0) { %>
+        <a class="nav-link" href="#promociones">Promociones</a>
+      <% } %>
+      <a class="nav-link" href="#habitaciones">Habitaciones y Anexos</a>
+      <a class="nav-link" href="#galeria">Galería</a>
+      <a class="nav-link" href="#disponibilidad">Disponibilidad</a>
+      <a class="nav-link" href="#contacto">Contacto y Reserva</a>
+      <a href="#disponibilidad" class="btn btn-primary" style="margin-top:8px;">Consulta Disponibilidad</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section id="inicio" class="hero-section">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badges">
+            <span class="pill pill-eco">Eco-Turismo Costero · Desde <%= posada.fundacion %></span>
+            <span class="pill pill-solar">★ <%= posada.rating %>/5 Huéspedes felices</span>
+            <span class="pill pill-coastal">Piscina 24h · Río Chico, Miranda</span>
+          </div>
+
+          <h1 class="hero-title">Tu refugio playero en Río Chico, Miranda</h1>
+
+          <p class="hero-lead">
+            En <strong><%= posada.nombre %></strong> combinamos el descanso tropical con la calidez familiar venezolana.
+            Alójate con tu familia o grupo de hasta <strong><%= posada.capacidadMax %> personas</strong>, a pocos minutos de las playas y con piscina abierta las 24 horas.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#disponibilidad" class="btn btn-primary">Consulta Disponibilidad</a>
+            <a href="#habitaciones" class="btn btn-outline">Ver Habitaciones y Anexos</a>
+            <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-eco">WhatsApp Directo</a>
+          </div>
+
+          <div class="hero-facts">
+            <div class="hero-fact">
+              <span class="hero-fact-value">1–<%= posada.capacidadMax %> personas</span>
+              <span class="hero-fact-label"><%= posada.habitacionesBase %> habitaciones · <%= posada.banosBase %> baños</span>
+            </div>
+            <div class="hero-fact">
+              <span class="hero-fact-value"><%= posada.checkin %></span>
+              <span class="hero-fact-label">Check-in</span>
+            </div>
+            <div class="hero-fact">
+              <span class="hero-fact-value"><%= posada.checkout %></span>
+              <span class="hero-fact-label">Check-out</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-media-frame">
+          <img
+            src="<%= heroPhoto ? heroPhoto.url_o_ruta : '/images/hero-posada.jpg' %>"
+            alt="<%= heroPhoto && heroPhoto.alt_text ? heroPhoto.alt_text : 'Piscina y jardines tropicales de Posada Eco Turística Virgen del Valle en Río Chico, Miranda' %>"
+            loading="eager"
+          />
+          <div class="hero-media-badge">
+            <div>
+              <strong><%= posada.ubicacion %></strong>
+              <span>Piscina 24h · Cocina equipada · Parrilla · Estacionamiento propio</span>
+            </div>
+            <span class="pill pill-coastal mono">24h</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORIA Y SERVICIOS -->
+    <section id="historia" class="section section-breeze">
+      <div class="container">
+        <div class="story-grid">
+          <div class="story-photo-card">
+            <img
+              src="<%= historiaPhoto ? historiaPhoto.url_o_ruta : '/images/playa-riochico.jpg' %>"
+              alt="<%= historiaPhoto && historiaPhoto.alt_text ? historiaPhoto.alt_text : 'Playas cercanas a Posada Virgen del Valle en Río Chico, Miranda, Venezuela' %>"
+              loading="lazy"
+            />
+          </div>
+
+          <div>
+            <span class="section-eyebrow">Nuestra Historia · Fundada en <%= posada.fundacion %></span>
+            <h2 class="section-title">Hospitalidad costera en el corazón de Río Chico</h2>
+            <p class="section-subtitle" style="margin-bottom:14px;">
+              Desde <strong><%= posada.fundacion %></strong>, recibimos familias, parejas y grupos que buscan una posada con piscina en Miranda donde sentirse como en casa.
+              Estamos ubicados estratégicamente cerca de las playas de Río Chico, con espacios amplios rodeados de vegetación tropical, cocina equipada, parrilla techada y estacionamiento privado.
+            </p>
+            <p class="section-subtitle">
+              Puedes reservar por habitación o disfrutar la posada completa en exclusiva para grupos de hasta <%= posada.capacidadMax %> huéspedes, con opciones de servicio de comida casera y karaoke para compartir momentos inolvidables.
+            </p>
+
+            <div class="story-hours-strip">
+              <div class="hour-chip">
+                <small>Horario de Check-in</small>
+                <strong><%= posada.checkin %></strong>
+              </div>
+              <div class="hour-chip">
+                <small>Horario de Check-out</small>
+                <strong><%= posada.checkout %></strong>
+              </div>
+              <div class="hour-chip">
+                <small>Capacidad máxima</small>
+                <strong>Hasta <%= posada.capacidadMax %> huéspedes</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="services-grid">
+          <% posada.servicios.forEach(function(srv) { %>
+            <article class="service-card">
+              <div class="service-icon" aria-hidden="true">
+                <% if (srv.icon === 'pool') { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M2 20c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/><path d="M8 12V6a2 2 0 0 1 4 0v6"/><path d="M16 12V6a2 2 0 0 1 4 0v6"/></svg>
+                <% } else if (srv.icon === 'users') { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <% } else if (srv.icon === 'bed') { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>
+                <% } else if (srv.icon === 'kitchen') { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                <% } else if (srv.icon === 'grill') { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1 2 3 3 3 6a3 3 0 1 1-6 0c0-3 2-4 3-6Z"/><path d="M4 13h16"/><path d="M6 13v2a6 6 0 0 0 12 0v-2"/><path d="M8 21l2-3"/><path d="M16 21l-2-3"/></svg>
+                <% } else if (srv.icon === 'parking') { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>
+                <% } else if (srv.icon === 'beach') { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+                <% } else { %>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                <% } %>
+              </div>
+              <h3><%= srv.titulo %></h3>
+              <p><%= srv.detalle %></p>
+            </article>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROMOCIONES VIGENTES -->
+    <% if (promos.length > 0) { %>
+    <section id="promociones" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Ofertas de Temporada</span>
+          <h2 class="section-title">Promociones vigentes</h2>
+          <p class="section-subtitle">
+            Planes especiales para disfrutar tu estadía en Río Chico con las mejores condiciones directas sin intermediarios.
+          </p>
+        </div>
+
+        <div class="promos-grid">
+          <% promos.forEach(function(promo) { %>
+            <article class="promo-card">
+              <div class="promo-media">
+                <img
+                  src="<%= promo.imagen_url || '/images/piscina-24h.jpg' %>"
+                  alt="<%= promo.titulo %> - Promoción en Posada Eco Turística Virgen del Valle, Río Chico"
+                  loading="lazy"
+                />
+                <% if (promo.badge) { %>
+                  <span class="pill pill-solar promo-badge-float"><%= promo.badge %></span>
+                <% } %>
+              </div>
+              <div class="promo-body">
+                <h3><%= promo.titulo %></h3>
+                <p class="promo-desc"><%= promo.descripcion %></p>
+                <% if (promo.condiciones) { %>
+                  <p class="promo-conditions"><%= promo.condiciones %></p>
+                <% } %>
+                <div class="promo-footer">
+                  <span class="promo-dates">
+                    <% if (promo.fecha_fin) { %>
+                      Válida hasta <%= new Date(promo.fecha_fin).toISOString().slice(0, 10) %>
+                    <% } else { %>
+                      Vigente
+                    <% } %>
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn-solar btn-sm"
+                    data-prefill-interest="Promo: <%= promo.titulo %>"
+                    data-prefill-note="Hola, me interesa consultar la promoción '<%= promo.titulo %>'."
+                  >
+                    Consultar Promo
+                  </button>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+    <% } %>
+
+    <!-- HABITACIONES Y ANEXOS -->
+    <section id="habitaciones" class="section section-breeze">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Hospedaje en Río Chico</span>
+          <h2 class="section-title">Habitaciones y anexos</h2>
+          <p class="section-subtitle">
+            Explora cada espacio navegando por sus subcategorías (dormitorio, baño, patio o anexo) y amplía cualquier fotografía en pantalla completa.
+          </p>
+        </div>
+
+        <% if (units.length === 0) { %>
+          <div class="card" style="padding:32px;text-align:center;">
+            <p style="margin:0;color:var(--neutral-40);">Pronto publicaremos nuestras habitaciones y anexos disponibles.</p>
+          </div>
+        <% } else { %>
+          <div class="units-stack">
+            <% units.forEach(function(unit) { %>
+              <article class="unit-card" data-unit-card>
+                <div class="unit-gallery-pane">
+                  <div class="unit-main-photo" data-unit-main-photo role="button" tabindex="0" aria-label="Ampliar fotografía de <%= unit.nombre %>">
+                    <img
+                      src="<%= unit.portada ? unit.portada.url_o_ruta : '/images/habitacion-principal.jpg' %>"
+                      alt="<%= unit.portada && unit.portada.alt_text ? unit.portada.alt_text : unit.nombre + ' en Posada Virgen del Valle' %>"
+                      loading="lazy"
+                    />
+                    <span class="photo-zoom-hint">Ampliar galería (<%= unit.total_fotos %>)</span>
+                  </div>
+
+                  <% if (unit.partes && unit.partes.length > 0) { %>
+                    <div class="part-tabs" role="tablist" aria-label="Áreas de <%= unit.nombre %>">
+                      <% unit.partes.forEach(function(parte, pIdx) { %>
+                        <button
+                          type="button"
+                          role="tab"
+                          class="part-tab <%= pIdx === 0 ? 'active' : '' %>"
+                          data-part-tab="unit-<%= unit.id %>-part-<%= parte.id %>"
+                        >
+                          <%= parte.nombre %> (<%= parte.fotos.length %>)
+                        </button>
+                      <% }) %>
+                    </div>
+
+                    <% unit.partes.forEach(function(parte, pIdx) { %>
+                      <div class="part-panel <%= pIdx === 0 ? 'active' : '' %>" data-part-panel="unit-<%= unit.id %>-part-<%= parte.id %>">
+                        <% if (parte.descripcion) { %>
+                          <p class="part-desc"><%= parte.descripcion %></p>
+                        <% } %>
+                        <% if (parte.fotos.length > 0) { %>
+                          <div class="part-thumbs">
+                            <% parte.fotos.forEach(function(foto, fIdx) { %>
+                              <button
+                                type="button"
+                                class="part-thumb <%= fIdx === 0 ? 'active' : '' %>"
+                                data-part-thumb
+                                data-src="<%= foto.url_o_ruta %>"
+                                data-title="<%= foto.titulo || (unit.nombre + ' · ' + parte.nombre) %>"
+                                data-alt="<%= foto.alt_text || (unit.nombre + ' - ' + parte.nombre) %>"
+                                data-subtitle="<%= unit.nombre %> · <%= parte.nombre %>"
+                                aria-label="Ver foto <%= foto.titulo || parte.nombre %>"
+                              >
+                                <img
+                                  src="<%= foto.url_o_ruta %>"
+                                  alt="<%= foto.alt_text || (unit.nombre + ' - ' + parte.nombre) %>"
+                                  loading="lazy"
+                                />
+                              </button>
+                            <% }) %>
+                          </div>
+                        <% } else { %>
+                          <p class="part-desc" style="font-style:italic;">Sin fotografías cargadas aún para esta sección.</p>
+                        <% } %>
+                      </div>
+                    <% }) %>
+                  <% } %>
+                </div>
+
+                <div class="unit-info-pane">
+                  <div class="unit-meta-row">
+                    <span class="pill <%= unit.tipo === 'anexo' ? 'pill-eco' : 'pill-amber' %>">
+                      <%= unit.tipo === 'anexo' ? 'Anexo' : 'Habitación' %>
+                    </span>
+                    <span class="pill pill-coastal mono">Hasta <%= unit.capacidad %> personas</span>
+                  </div>
+
+                  <h3><%= unit.nombre %></h3>
+                  <p class="unit-description"><%= unit.descripcion %></p>
+
+                  <% if (unit.amenidades_list && unit.amenidades_list.length > 0) { %>
+                    <div class="amenities-list">
+                      <% unit.amenidades_list.forEach(function(am) { %>
+                        <span class="amenity-chip"><%= am %></span>
+                      <% }) %>
+                    </div>
+                  <% } %>
+
+                  <div class="unit-actions">
+                    <button
+                      type="button"
+                      class="btn btn-primary"
+                      data-prefill-interest="<%= unit.nombre %>"
+                      data-prefill-note="Hola, deseo consultar disponibilidad y tarifa para <%= unit.nombre %>."
+                    >
+                      Consultar esta unidad
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline"
+                      data-check-unit-avail="<%= unit.id %>"
+                    >
+                      Ver calendario
+                    </button>
+                  </div>
+                </div>
+              </article>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <!-- GALERÍA GENERAL -->
+    <section id="galeria" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Recorrido Fotográfico</span>
+          <h2 class="section-title">Galería de la posada</h2>
+          <p class="section-subtitle">
+            Filtra por área para conocer nuestras habitaciones, baños, piscina 24h, cocina equipada, parrilla, estacionamiento y el entorno playero de Río Chico.
+          </p>
+        </div>
+
+        <div class="gallery-filters" role="tablist" aria-label="Filtrar galería por sección">
+          <button type="button" class="filter-chip active" data-gallery-filter="all">Todas</button>
+          <button type="button" class="filter-chip" data-gallery-filter="habitaciones">Habitaciones</button>
+          <button type="button" class="filter-chip" data-gallery-filter="banos">Baños</button>
+          <button type="button" class="filter-chip" data-gallery-filter="piscina">Piscina</button>
+          <button type="button" class="filter-chip" data-gallery-filter="cocina">Cocina</button>
+          <button type="button" class="filter-chip" data-gallery-filter="parrilla">Parrilla</button>
+          <button type="button" class="filter-chip" data-gallery-filter="estacionamiento">Estacionamiento</button>
+          <button type="button" class="filter-chip" data-gallery-filter="otras">Otras</button>
+        </div>
+
+        <div class="gallery-grid">
+          <% gallery.forEach(function(photo) { %>
+            <button
+              type="button"
+              class="gallery-item"
+              data-gallery-item
+              data-category="<%= photo.categoria %>"
+              data-src="<%= photo.url_o_ruta %>"
+              data-title="<%= photo.titulo %>"
+              data-alt="<%= photo.alt_text %>"
+              data-subtitle="<%= photo.subtitulo %>"
+            >
+              <img
+                src="<%= photo.url_o_ruta %>"
+                alt="<%= photo.alt_text %>"
+                loading="lazy"
+              />
+              <div class="gallery-caption">
+                <strong><%= photo.titulo %></strong>
+                <span><%= photo.etiqueta %></span>
+              </div>
+            </button>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+
+    <!-- DISPONIBILIDAD POR HABITACIÓN -->
+    <section id="disponibilidad" class="section section-breeze">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Sincronizado en Tiempo Real</span>
+          <h2 class="section-title">Disponibilidad por habitación</h2>
+          <p class="section-subtitle">
+            Consulta al instante las fechas libres o apartadas por unidad o para la posada completa. Selecciona una fecha disponible para iniciar tu consulta de reserva.
+          </p>
+        </div>
+
+        <div class="availability-layout">
+          <div class="card availability-sidebar">
+            <div class="field">
+              <label for="availUnitSelect">Seleccionar habitación o modalidad</label>
+              <select id="availUnitSelect" class="select">
+                <option value="all">Posada completa (todas las unidades activas)</option>
+                <% units.forEach(function(u) { %>
+                  <option value="<%= u.id %>"><%= u.nombre %> (hasta <%= u.capacidad %> pers.)</option>
+                <% }) %>
+              </select>
+            </div>
+
+            <div>
+              <h3 style="font-size:15px;margin:0 0 10px;">Leyenda del calendario</h3>
+              <div class="availability-legend">
+                <div class="legend-item"><span class="legend-dot dot-libre"></span> Libre</div>
+                <div class="legend-item"><span class="legend-dot dot-parcial"></span> Parcial</div>
+                <div class="legend-item"><span class="legend-dot dot-reservada"></span> Reservada / Ocupada</div>
+                <div class="legend-item"><span class="legend-dot dot-pendiente"></span> Pendiente</div>
+                <div class="legend-item"><span class="legend-dot dot-mantenimiento"></span> Mantenimiento</div>
+              </div>
+            </div>
+
+            <div style="padding:14px;background:var(--brisa-suave);border-radius:var(--radius-md);font-size:13px;color:var(--neutral-30);">
+              <strong>Horarios de estadía:</strong><br />
+              Check-in: <span class="mono"><%= posada.checkin %></span> · Check-out: <span class="mono"><%= posada.checkout %></span>
+            </div>
+
+            <a href="#contacto" class="btn btn-primary">Solicitar Reserva</a>
+          </div>
+
+          <div
+            id="availabilityCalendar"
+            class="card calendar-panel"
+            data-year="<%= initialYear %>"
+            data-month="<%= initialMonth %>"
+            data-today="<%= todayIso %>"
+          >
+            <div class="calendar-header">
+              <h3 id="calMonthTitle" class="calendar-month-title">Cargando mes...</h3>
+              <div class="calendar-nav-btns">
+                <button type="button" id="calPrevMonth" class="btn btn-outline btn-sm" aria-label="Mes anterior">← Anterior</button>
+                <button type="button" id="calNextMonth" class="btn btn-outline btn-sm" aria-label="Mes siguiente">Siguiente →</button>
+              </div>
+            </div>
+
+            <div class="cal-weekdays" aria-hidden="true">
+              <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+            </div>
+
+            <div id="calGrid" class="cal-grid" aria-live="polite"></div>
+
+            <div id="calStatusBar" class="calendar-status-bar">
+              Haz clic en un día libre para prellenar tu fecha de check-in en el formulario.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACTO Y CONSULTA DE RESERVA -->
+    <section id="contacto" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Reserva Directa</span>
+          <h2 class="section-title">Envía tu consulta de reserva</h2>
+          <p class="section-subtitle">
+            Cuéntanos tus fechas, número de huéspedes y si deseas servicio de comida o karaoke opcional. Te respondemos por correo y también puedes continuar por WhatsApp.
+          </p>
+        </div>
+
+        <div class="contact-grid">
+          <aside class="card contact-info-card">
+            <h3 style="font-family:var(--font-serif);font-size:26px;margin:0;">Contacto directo</h3>
+            <div class="contact-item">
+              <small>Ubicación</small>
+              <span><%= posada.ubicacion %></span>
+            </div>
+            <div class="contact-item">
+              <small>Teléfono / WhatsApp</small>
+              <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="mono"><%= posada.telefonoDisplay %></a>
+            </div>
+            <div class="contact-item">
+              <small>Correo electrónico</small>
+              <a href="mailto:<%= posada.email %>"><%= posada.email %></a>
+            </div>
+            <div class="contact-item">
+              <small>Horarios</small>
+              <span class="mono">Check-in <%= posada.checkin %> · Check-out <%= posada.checkout %></span>
+            </div>
+            <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-eco">
+              Escribir por WhatsApp
+            </a>
+          </aside>
+
+          <div class="card contact-form-card">
+            <div id="contactFeedback" class="form-feedback" role="status" aria-live="polite" style="margin-bottom:18px;"></div>
+
+            <form id="contactForm" class="form-stack" action="/api/mensajes" method="POST">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="nombre">Nombre completo *</label>
+                  <input id="nombre" name="nombre" type="text" class="input" required placeholder="Ej. Carlos Mendoza" />
+                </div>
+                <div class="field">
+                  <label for="email">Correo electrónico *</label>
+                  <input id="email" name="email" type="email" class="input" required placeholder="tu@correo.com" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="telefono">Teléfono / WhatsApp</label>
+                  <input id="telefono" name="telefono" type="tel" class="input" placeholder="+58 412 0000000" />
+                </div>
+                <div class="field">
+                  <label for="unidad_interes">Unidad o modalidad de interés</label>
+                  <select id="unidad_interes" name="unidad_interes" class="select">
+                    <option value="Posada completa">Posada completa (hasta <%= posada.capacidadMax %> personas)</option>
+                    <% units.forEach(function(u) { %>
+                      <option value="<%= u.nombre %>"><%= u.nombre %> (hasta <%= u.capacidad %> pers.)</option>
+                    <% }) %>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="personas">Número de huéspedes *</label>
+                  <input id="personas" name="personas" type="number" min="1" max="30" value="4" class="input mono" required />
+                </div>
+                <div class="field">
+                  <label for="fecha_checkin">Fecha estimada de Check-in</label>
+                  <input id="fecha_checkin" name="fecha_checkin" type="date" min="<%= todayIso %>" class="input mono" />
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="noches">Cantidad de noches</label>
+                  <input id="noches" name="noches" type="number" min="1" max="30" value="2" class="input mono" />
+                </div>
+                <div class="field" style="justify-content:flex-end;">
+                  <span style="font-size:12px;color:var(--neutral-40);padding:8px 0;">
+                    Recuerda: Check-in <%= posada.checkin %> / Check-out <%= posada.checkout %>.
+                  </span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="comentarios">Comentarios o requerimientos especiales</label>
+                <textarea id="comentarios" name="comentarios" class="textarea" placeholder="Indícanos si deseas servicio de comida, karaoke opcional o detalles de tu grupo..."></textarea>
+              </div>
+
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
+                <button type="submit" class="btn btn-primary">Enviar Consulta</button>
+                <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+                  Consultar por WhatsApp
+                </a>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h2 class="footer-brand-title"><%= posada.nombre %></h2>
+          <p style="margin:0 0 12px;color:#C4D9D1;font-size:14px;max-width:420px;">
+            Posada eco-turística familiar en <%= posada.ubicacion %> desde <%= posada.fundacion %>.
+            Hasta <%= posada.capacidadMax %> personas, piscina 24h, cocina equipada, parrilla y estacionamiento propio cerca de las playas.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Secciones</h3>
+          <ul class="footer-links">
+            <li><a href="#historia">Historia y Servicios</a></li>
+            <% if (promos.length > 0) { %><li><a href="#promociones">Promociones</a></li><% } %>
+            <li><a href="#habitaciones">Habitaciones y Anexos</a></li>
+            <li><a href="#galeria">Galería</a></li>
+            <li><a href="#disponibilidad">Disponibilidad</a></li>
+            <li><a href="#contacto">Contacto y Reserva</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Contacto</h3>
+          <ul class="footer-links">
+            <li><%= posada.ubicacion %></li>
+            <li><a href="mailto:<%= posada.email %>"><%= posada.email %></a></li>
+            <li><a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer"><%= posada.telefonoDisplay %></a></li>
+            <li class="mono">Check-in <%= posada.checkin %> · Check-out <%= posada.checkout %></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <%= new Date().getFullYear() %> <%= posada.nombre %>. Todos los derechos reservados.</span>
+        <a href="/admin" style="color:#B1CCC2;text-decoration:none;">Administración</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div id="lightbox" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Visor de fotografías">
+    <div class="lightbox-dialog">
+      <button type="button" id="lightboxClose" class="lightbox-close" aria-label="Cerrar visor">×</button>
+      <div class="lightbox-stage">
+        <button type="button" id="lightboxPrev" class="lightbox-btn lightbox-prev" aria-label="Foto anterior">‹</button>
+        <img id="lightboxImg" src="" alt="" />
+        <button type="button" id="lightboxNext" class="lightbox-btn lightbox-next" aria-label="Foto siguiente">›</button>
+      </div>
+      <div class="lightbox-meta">
+        <div>
+          <strong id="lightboxTitle"></strong>
+          <span id="lightboxAlt"></span>
+        </div>
+        <span id="lightboxCounter" class="pill pill-muted mono">1 / 1</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/public.js" defer></script>
+</body>
+</html>

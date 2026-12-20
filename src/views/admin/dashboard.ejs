@@ -1,0 +1,123 @@
+<%- include('../partials/admin-header', { pageTitle: 'Dashboard' }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Resumen de la Posada</h1>
+    <p>Control centralizado de habitaciones, galería, promociones, calendario de disponibilidad y consultas.</p>
+  </div>
+  <div class="inline-actions">
+    <a href="/admin/backup/export" class="btn btn-outline">Exportar respaldo JSON</a>
+    <a href="/admin/disponibilidad" class="btn btn-primary">Bloquear / Apartar Fechas</a>
+  </div>
+</div>
+
+<section class="kpi-grid" aria-label="Métricas rápidas">
+  <div class="kpi-card">
+    <div class="kpi-label">Habitaciones y Anexos Activos</div>
+    <div class="kpi-value"><%= metrics.unidadesActivas %></div>
+    <div class="kpi-sub"><%= metrics.unidadesOcultas %> unidad(es) oculta(s)</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Promociones Activas Vigentes</div>
+    <div class="kpi-value"><%= metrics.promosActivas %></div>
+    <div class="kpi-sub">Visibles hoy en la portada</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Fechas Apartadas Vigentes</div>
+    <div class="kpi-value"><%= metrics.fechasApartadas %></div>
+    <div class="kpi-sub">Reservas, pendientes o mant.</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Mensajes Sin Leer</div>
+    <div class="kpi-value" style="color:<%= metrics.mensajesSinLeer > 0 ? 'var(--ambar-dorado)' : 'var(--verde-tropical)' %>;"><%= metrics.mensajesSinLeer %></div>
+    <div class="kpi-sub"><a href="/admin/mensajes" style="color:var(--ambar-dorado);font-weight:600;text-decoration:none;">Ir a la bandeja →</a></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total de Fotografías</div>
+    <div class="kpi-value"><%= metrics.totalFotos %></div>
+    <div class="kpi-sub">Entre unidades y galería general</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Respaldo de Configuración</div>
+    <div class="kpi-value" style="font-size:20px;margin-top:4px;">JSON</div>
+    <div class="kpi-sub"><a href="/admin/backup/export" style="color:var(--verde-tropical);font-weight:600;text-decoration:none;">Descargar copia completa ↓</a></div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Últimas consultas recibidas</h2>
+      <a href="/admin/mensajes" class="btn btn-outline btn-sm">Ver todas</a>
+    </div>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Huésped</th>
+            <th>Interés</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (recentMessages.length === 0) { %>
+            <tr><td colspan="3" style="color:var(--neutral-40);">Aún no hay mensajes registrados.</td></tr>
+          <% } %>
+          <% recentMessages.forEach(function(m) { %>
+            <tr>
+              <td>
+                <strong><%= m.nombre %></strong><br />
+                <span style="font-size:12px;color:var(--neutral-40);"><%= m.email %></span>
+              </td>
+              <td>
+                <%= m.unidad_interes %><br />
+                <span class="mono" style="font-size:12px;color:var(--neutral-40);"><%= m.personas %> pers. <%= m.fecha_checkin ? '· ' + m.fecha_checkin : '' %></span>
+              </td>
+              <td>
+                <span class="pill <%= m.leido ? 'pill-muted' : 'pill-amber' %>">
+                  <%= m.leido ? 'Leído' : 'Sin leer' %>
+                </span>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Próximas fechas apartadas</h2>
+      <a href="/admin/disponibilidad" class="btn btn-outline btn-sm">Abrir calendario</a>
+    </div>
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Unidad</th>
+            <th>Rango</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (upcomingBookings.length === 0) { %>
+            <tr><td colspan="3" style="color:var(--neutral-40);">No hay bloqueos próximos registrados.</td></tr>
+          <% } %>
+          <% upcomingBookings.forEach(function(b) { %>
+            <tr>
+              <td><strong><%= b.unidad_nombre %></strong></td>
+              <td class="mono" style="font-size:13px;"><%= b.fecha_inicio %> → <%= b.fecha_fin %></td>
+              <td>
+                <span class="pill <%= b.estado === 'reservada' ? 'pill-danger' : (b.estado === 'pendiente' ? 'pill-amber' : 'pill-muted') %>">
+                  <%= b.estado %>
+                </span>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<%- include('../partials/admin-footer') %>

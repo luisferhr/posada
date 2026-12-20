@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title><%= typeof pageTitle !== 'undefined' ? pageTitle + ' | ' : '' %>Admin · <%= posada.nombreCorto %></title>
+  <link rel="icon" type="image/svg+xml" href="/images/logo-posada.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Crimson+Pro:wght@600;700&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/design-system.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="admin-body">
+  <div class="admin-shell">
+    <aside id="adminSidebar" class="admin-sidebar" aria-label="Navegación administrativa">
+      <a href="/admin" class="admin-brand">
+        <img src="/images/logo-posada.svg" alt="Logo <%= posada.nombreCorto %>" />
+        <div>
+          <strong><%= posada.nombreCorto %></strong>
+          <span>Panel de Administración</span>
+        </div>
+      </a>
+
+      <nav class="admin-nav">
+        <a href="/admin" class="admin-nav-link <%= activeNav === 'dashboard' ? 'active' : '' %>">
+          <span>Dashboard</span>
+        </a>
+        <a href="/admin/unidades" class="admin-nav-link <%= activeNav === 'unidades' ? 'active' : '' %>">
+          <span>Habitaciones y Anexos</span>
+        </a>
+        <a href="/admin/galeria" class="admin-nav-link <%= activeNav === 'galeria' ? 'active' : '' %>">
+          <span>Galería por Secciones</span>
+        </a>
+        <a href="/admin/promociones" class="admin-nav-link <%= activeNav === 'promociones' ? 'active' : '' %>">
+          <span>Promociones</span>
+        </a>
+        <a href="/admin/disponibilidad" class="admin-nav-link <%= activeNav === 'disponibilidad' ? 'active' : '' %>">
+          <span>Calendario y Disponibilidad</span>
+        </a>
+        <a href="/admin/mensajes" class="admin-nav-link <%= activeNav === 'mensajes' ? 'active' : '' %>">
+          <span>Mensajes</span>
+          <% if (unreadCount > 0) { %>
+            <span class="admin-nav-badge"><%= unreadCount %></span>
+          <% } %>
+        </a>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <a href="/admin/backup/export" class="btn btn-outline btn-sm">Exportar respaldo JSON</a>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Ver sitio público ↗</a>
+        <form action="/admin/logout" method="POST">
+          <button type="submit" class="btn btn-danger btn-sm" style="width:100%;">Cerrar sesión (<%= adminUser %>)</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="inline-actions">
+          <button type="button" id="adminMobileToggle" class="admin-mobile-toggle" aria-label="Abrir menú lateral">☰ Menú</button>
+          <span style="font-size:13px;color:var(--neutral-40);"><%= posada.ubicacion %> · Check-in <span class="mono"><%= posada.checkin %></span> / Check-out <span class="mono"><%= posada.checkout %></span></span>
+        </div>
+        <div class="inline-actions">
+          <a href="/admin/disponibilidad" class="btn btn-primary btn-sm">Gestionar Fechas</a>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <% if (flash) { %>
+          <div class="flash-banner <%= flash.type === 'error' ? 'flash-error' : 'flash-success' %>" role="status">
+            <span><%= flash.message %></span>
+          </div>
+        <% } %>

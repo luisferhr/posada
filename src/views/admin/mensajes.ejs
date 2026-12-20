@@ -1,0 +1,76 @@
+<%- include('../partials/admin-header', { pageTitle: 'Mensajes' }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Bandeja de Mensajes y Consultas</h1>
+    <p>Consultas enviadas desde el formulario web. Marca como leído/no leído o responde en un clic por correo o WhatsApp.</p>
+  </div>
+</div>
+
+<div class="tabs-bar">
+  <a href="/admin/mensajes?filter=all" class="tab-pill <%= filter === 'all' ? 'active' : '' %>">Todos</a>
+  <a href="/admin/mensajes?filter=unread" class="tab-pill <%= filter === 'unread' ? 'active' : '' %>">Sin leer (<%= unreadCount %>)</a>
+  <a href="/admin/mensajes?filter=read" class="tab-pill <%= filter === 'read' ? 'active' : '' %>">Leídos</a>
+</div>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2>Consultas Recibidas (<%= messages.length %>)</h2>
+  </div>
+  <div class="panel-body" style="display:flex;flex-direction:column;gap:16px;">
+    <% if (messages.length === 0) { %>
+      <p style="margin:0;color:var(--neutral-40);">No hay mensajes en esta vista.</p>
+    <% } %>
+
+    <% messages.forEach(function(m) { %>
+      <article class="card" style="padding:20px;background:<%= m.leido ? 'var(--white)' : '#FFFDF7' %>;border-color:<%= m.leido ? 'var(--neutral-80)' : 'var(--ambar-dorado)' %>;">
+        <div class="inline-actions" style="justify-content:space-between;margin-bottom:12px;">
+          <div>
+            <div class="inline-actions" style="gap:8px;margin-bottom:4px;">
+              <strong style="font-size:18px;"><%= m.nombre %></strong>
+              <span class="pill <%= m.leido ? 'pill-muted' : 'pill-amber' %>">
+                <%= m.leido ? 'Leído' : 'Nuevo / Sin leer' %>
+              </span>
+            </div>
+            <div style="font-size:13px;color:var(--neutral-40);">
+              <%= m.email %> <%= m.telefono ? '· ' + m.telefono : '' %> · Recibido: <span class="mono"><%= new Date(m.created_at).toLocaleString('es-VE') %></span>
+            </div>
+          </div>
+
+          <div class="inline-actions">
+            <a href="<%= m.mailtoUrl %>" class="btn btn-outline btn-sm">Responder Correo</a>
+            <% if (m.waReplyUrl) { %>
+              <a href="<%= m.waReplyUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-eco btn-sm">Responder WhatsApp</a>
+            <% } %>
+            <form action="/admin/mensajes/<%= m.id %>/toggle-leido" method="POST">
+              <input type="hidden" name="redirect" value="/admin/mensajes?filter=<%= filter %>" />
+              <button type="submit" class="btn btn-ghost btn-sm">
+                <%= m.leido ? 'Marcar sin leer' : 'Marcar leído' %>
+              </button>
+            </form>
+            <form action="/admin/mensajes/<%= m.id %>/delete" method="POST" data-confirm="¿Eliminar este mensaje permanentemente?">
+              <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="inline-actions" style="gap:10px;margin-bottom:10px;">
+          <span class="pill pill-coastal">Interés: <%= m.unidad_interes %></span>
+          <span class="pill pill-muted mono"><%= m.personas %> huéspedes</span>
+          <% if (m.fecha_checkin) { %>
+            <span class="pill pill-muted mono">Check-in: <%= m.fecha_checkin %></span>
+          <% } %>
+          <% if (m.noches) { %>
+            <span class="pill pill-muted mono"><%= m.noches %> noche(s)</span>
+          <% } %>
+        </div>
+
+        <% if (m.comentarios) { %>
+          <div style="background:var(--brisa-suave);padding:12px 14px;border-radius:var(--radius-md);font-size:14px;color:var(--verde-bosque);white-space:pre-wrap;"><%= m.comentarios %></div>
+        <% } %>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
+<%- include('../partials/admin-footer') %>

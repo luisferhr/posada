@@ -1,0 +1,469 @@
+/* ============================================================================
+   Panel de Administración (/admin) — Posada Eco Turística Virgen del Valle
+   Sidebar 256px desktop + canvas brisa-suave (#F3F6F4)
+   ============================================================================ */
+
+body.admin-body {
+  background-color: var(--brisa-suave);
+  min-height: 100vh;
+}
+
+.admin-shell {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.admin-sidebar {
+  background: var(--arena-marfil);
+  border-right: 1px solid var(--neutral-80);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  text-decoration: none;
+}
+
+.admin-brand img {
+  width: 40px;
+  height: 40px;
+}
+
+.admin-brand strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.15;
+  color: var(--verde-bosque);
+}
+
+.admin-brand span {
+  font-size: 11px;
+  color: var(--neutral-40);
+}
+
+.admin-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--neutral-30);
+  transition: background-color var(--ease-state), color var(--ease-state);
+}
+
+.admin-nav-link:hover {
+  background-color: var(--brisa-suave);
+  color: var(--verde-bosque);
+}
+
+.admin-nav-link.active {
+  background-color: var(--primary-95);
+  color: var(--on-primary-container);
+  font-weight: 600;
+  border: 1px solid rgba(180, 116, 29, 0.25);
+}
+
+.admin-nav-badge {
+  background: var(--ambar-dorado);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+}
+
+.admin-sidebar-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--neutral-90);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-topbar {
+  background: var(--arena-marfil);
+  border-bottom: 1px solid var(--neutral-80);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.admin-mobile-toggle {
+  display: none;
+  border: 1px solid var(--neutral-80);
+  background: var(--white);
+  color: var(--verde-bosque);
+  border-radius: var(--radius-default);
+  padding: 7px 11px;
+  cursor: pointer;
+}
+
+.admin-content {
+  padding: 28px;
+  max-width: 1260px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-header h1 {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  line-height: 40px;
+  margin: 0 0 4px;
+  color: var(--verde-bosque);
+}
+
+.page-header p {
+  margin: 0;
+  color: var(--neutral-40);
+  font-size: 14px;
+}
+
+.flash-banner {
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.flash-success {
+  background: var(--tertiary-95);
+  border: 1px solid var(--verde-tropical);
+  color: var(--tertiary-20);
+}
+
+.flash-error {
+  background: var(--error-container);
+  border: 1px solid var(--error);
+  color: var(--on-error-container);
+}
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.kpi-card {
+  background: var(--white);
+  border: 1px solid var(--neutral-80);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-ambient);
+}
+
+.kpi-label {
+  font-size: 13px;
+  color: var(--neutral-40);
+  margin-bottom: 6px;
+}
+
+.kpi-value {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--verde-bosque);
+  line-height: 1.15;
+}
+
+.kpi-sub {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--neutral-40);
+}
+
+/* Panels & Tables */
+.panel {
+  background: var(--white);
+  border: 1px solid var(--neutral-80);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-ambient);
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--neutral-90);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-header h2,
+.panel-header h3 {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  margin: 0;
+  color: var(--verde-bosque);
+}
+
+.panel-body {
+  padding: 22px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 13px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--neutral-90);
+  vertical-align: middle;
+}
+
+.admin-table th {
+  background: var(--brisa-suave);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--neutral-40);
+}
+
+.admin-table tbody tr:hover {
+  background: #FAFCFB;
+}
+
+.thumb-sm {
+  width: 72px;
+  height: 52px;
+  border-radius: var(--radius-default);
+  object-fit: cover;
+  border: 1px solid var(--neutral-90);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.photo-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.photo-admin-card {
+  border: 1px solid var(--neutral-80);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--arena-marfil);
+  display: flex;
+  flex-direction: column;
+}
+
+.photo-admin-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.photo-admin-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab-pill {
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--neutral-80);
+  background: var(--white);
+  color: var(--neutral-30);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tab-pill.active {
+  background: var(--ambar-dorado);
+  color: #FFFFFF;
+  border-color: var(--ambar-dorado);
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--verde-tropical);
+}
+
+/* Login screen */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at top right, rgba(242, 183, 24, 0.14), transparent 45%),
+              radial-gradient(circle at bottom left, rgba(18, 179, 166, 0.14), transparent 45%),
+              var(--arena-marfil);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 34px;
+}
+
+/* Calendar styles inside admin */
+.cal-weekdays,
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cal-weekdays span {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--neutral-40);
+  text-transform: uppercase;
+  padding-bottom: 6px;
+}
+
+.cal-cell {
+  min-height: 54px;
+  border-radius: var(--radius-default);
+  border: 1px solid var(--neutral-90);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--white);
+  font-size: 12px;
+}
+
+.cal-empty { border-color: transparent; background: transparent; }
+.cal-libre { background: var(--secondary-99); border-color: rgba(18, 179, 166, 0.4); color: var(--on-secondary-container); }
+.cal-parcial { background: var(--oro-solar-95); border-color: var(--oro-solar); color: var(--oro-solar-30); }
+.cal-reservada, .cal-ocupada { background: var(--error-container); border-color: rgba(186, 26, 26, 0.35); color: var(--on-error-container); }
+.cal-pendiente { background: var(--primary-95); border-color: rgba(180, 116, 29, 0.45); color: var(--on-primary-container); }
+.cal-mantenimiento { background: var(--surface-container-high); border-color: var(--neutral-60); color: var(--neutral-30); }
+.cal-day-num { font-family: var(--font-mono); font-weight: 500; }
+.cal-day-tag { font-size: 10px; font-weight: 600; }
+
+/* Responsive */
+@media (max-width: 980px) {
+  .admin-shell {
+    grid-template-columns: 1fr;
+  }
+  .admin-sidebar {
+    position: fixed;
+    left: -280px;
+    top: 0;
+    bottom: 0;
+    width: 264px;
+    z-index: 60;
+    transition: left var(--ease-enter);
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.16);
+  }
+  .admin-sidebar.open {
+    left: 0;
+  }
+  .admin-mobile-toggle {
+    display: inline-flex;
+  }
+  .kpi-grid,
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .admin-content {
+    padding: 18px;
+  }
+  .admin-topbar {
+    padding: 12px 18px;
+  }
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es-VE">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Iniciar Sesión | Admin · <%= posada.nombreCorto %></title>
+  <link rel="icon" type="image/svg+xml" href="/images/logo-posada.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&family=Crimson+Pro:wght@600;700&family=Spline+Sans+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/design-system.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <main class="login-page">
+    <div class="card login-card">
+      <div style="text-align:center;margin-bottom:24px;">
+        <img src="/images/logo-posada.svg" alt="Logo <%= posada.nombre %>" width="68" height="68" style="margin:0 auto 12px;" />
+        <h1 style="font-family:var(--font-serif);font-size:28px;margin:0 0 4px;color:var(--verde-bosque);">Panel de Administración</h1>
+        <p style="margin:0;font-size:14px;color:var(--neutral-40);"><%= posada.nombre %></p>
+      </div>
+
+      <% if (error) { %>
+        <div class="flash-banner flash-error" style="margin-bottom:16px;"><%= error %></div>
+      <% } %>
+
+      <form action="/admin/login" method="POST" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="field">
+          <label for="username">Usuario administrador</label>
+          <input id="username" name="username" type="text" class="input" required autofocus autocomplete="username" />
+        </div>
+
+        <div class="field">
+          <label for="password">Contraseña</label>
+          <input id="password" name="password" type="password" class="input" required autocomplete="current-password" />
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;">Ingresar al Panel</button>
+      </form>
+
+      <div style="text-align:center;margin-top:20px;font-size:13px;color:var(--neutral-40);">
+        <a href="/" style="color:var(--ambar-dorado);text-decoration:none;font-weight:600;">← Volver al sitio web público</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

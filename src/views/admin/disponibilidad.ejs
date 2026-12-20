@@ -1,0 +1,177 @@
+<%- include('../partials/admin-header', { pageTitle: 'Calendario y Disponibilidad' }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Calendario y Disponibilidad</h1>
+    <p>Aparta o libera rangos de fechas por habitación o bloquea toda la posada en un clic. Los cambios se reflejan al instante en el calendario público.</p>
+  </div>
+</div>
+
+<!-- Dos formularios: Apartar por habitación y Bloquear toda la posada -->
+<div class="grid-2">
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Apartar / Bloquear por Habitación</h2>
+    </div>
+    <div class="panel-body">
+      <form action="/admin/disponibilidad" method="POST" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="field">
+          <label for="b_unidad">Habitación o Anexo *</label>
+          <select id="b_unidad" name="unidad_id" class="select" required>
+            <% units.forEach(function(u) { %>
+              <option value="<%= u.id %>"><%= u.nombre %> <%= u.is_active ? '' : '(Oculta)' %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="b_inicio">Fecha inicio *</label>
+            <input id="b_inicio" name="fecha_inicio" type="date" class="input mono" required value="<%= todayIso %>" />
+          </div>
+          <div class="field">
+            <label for="b_fin">Fecha fin *</label>
+            <input id="b_fin" name="fecha_fin" type="date" class="input mono" required value="<%= todayIso %>" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="b_estado">Estado</label>
+          <select id="b_estado" name="estado" class="select">
+            <option value="reservada">Reservada (Confirmada)</option>
+            <option value="pendiente">Pendiente de pago / confirmación</option>
+            <option value="mantenimiento">Mantenimiento</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="b_nota">Nota interna (solo visible en admin)</label>
+          <input id="b_nota" name="nota_interna" type="text" class="input" placeholder="Ej. Familia Pérez, abono 50% recibido" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Guardar Bloqueo</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Botón rápido: Bloquear toda la posada -->
+  <section class="panel" style="border-color:var(--ambar-dorado);">
+    <div class="panel-header" style="background:var(--primary-95);">
+      <h2 style="color:var(--on-primary-container);">Bloquear toda la posada</h2>
+      <span class="pill pill-amber">Acción rápida</span>
+    </div>
+    <div class="panel-body">
+      <p style="margin:0 0 14px;font-size:14px;color:var(--neutral-30);">
+        Marca automáticamente un rango de fechas en <strong>todas las habitaciones y anexos activos</strong> al mismo tiempo (ideal para reservas de posada completa).
+      </p>
+      <form action="/admin/disponibilidad/bloquear-todo" method="POST" style="display:flex;flex-direction:column;gap:14px;" data-confirm="¿Confirmas bloquear TODAS las unidades activas para este rango de fechas?">
+        <div class="grid-2">
+          <div class="field">
+            <label for="all_inicio">Fecha inicio *</label>
+            <input id="all_inicio" name="fecha_inicio" type="date" class="input mono" required value="<%= todayIso %>" />
+          </div>
+          <div class="field">
+            <label for="all_fin">Fecha fin *</label>
+            <input id="all_fin" name="fecha_fin" type="date" class="input mono" required value="<%= todayIso %>" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="all_estado">Estado</label>
+          <select id="all_estado" name="estado" class="select">
+            <option value="reservada">Reservada (Posada Completa)</option>
+            <option value="pendiente">Pendiente de confirmación</option>
+            <option value="mantenimiento">Mantenimiento general</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="all_nota">Nota interna</label>
+          <input id="all_nota" name="nota_interna" type="text" class="input" placeholder="Ej. Grupo corporativo 18 personas" />
+        </div>
+
+        <button type="submit" class="btn btn-solar" style="font-weight:700;">Bloquear toda la posada</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- Vista previa del calendario en vivo -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Vista Mensual Sincronizada</h2>
+    <div class="inline-actions">
+      <select id="adminCalUnit" class="select" style="width:auto;padding:7px 12px;font-size:13px;">
+        <option value="all">Todas las unidades activas</option>
+        <% units.filter(u => u.is_active).forEach(function(u) { %>
+          <option value="<%= u.id %>"><%= u.nombre %></option>
+        <% }) %>
+      </select>
+      <button type="button" id="adminCalPrev" class="btn btn-outline btn-sm">← Mes anterior</button>
+      <strong id="adminCalTitle" style="min-width:140px;text-align:center;text-transform:capitalize;"></strong>
+      <button type="button" id="adminCalNext" class="btn btn-outline btn-sm">Mes siguiente →</button>
+    </div>
+  </div>
+  <div
+    id="adminAvailabilityCal"
+    class="panel-body"
+    data-year="<%= initialYear %>"
+    data-month="<%= initialMonth %>"
+  >
+    <div class="cal-weekdays">
+      <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+    </div>
+    <div id="adminCalGrid" class="cal-grid"></div>
+  </div>
+</section>
+
+<!-- Tabla de bloqueos registrados -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Fechas Apartadas (<%= bookings.length %>)</h2>
+    <div class="inline-actions">
+      <a href="/admin/disponibilidad<%= includePast ? '' : '?past=1' %>" class="btn btn-outline btn-sm">
+        <%= includePast ? 'Ocultar pasadas' : 'Mostrar historial pasado' %>
+      </a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Unidad</th>
+          <th>Desde</th>
+          <th>Hasta</th>
+          <th>Estado</th>
+          <th>Nota interna</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (bookings.length === 0) { %>
+          <tr><td colspan="6" style="color:var(--neutral-40);">No hay fechas apartadas registradas.</td></tr>
+        <% } %>
+        <% bookings.forEach(function(b) { %>
+          <tr>
+            <td><strong><%= b.unidad_nombre %></strong></td>
+            <td class="mono"><%= b.fecha_inicio %></td>
+            <td class="mono"><%= b.fecha_fin %></td>
+            <td>
+              <span class="pill <%= b.estado === 'reservada' ? 'pill-danger' : (b.estado === 'pendiente' ? 'pill-amber' : 'pill-muted') %>">
+                <%= b.estado %>
+              </span>
+            </td>
+            <td style="max-width:260px;font-size:13px;color:var(--neutral-30);"><%= b.nota_interna || '—' %></td>
+            <td>
+              <form action="/admin/disponibilidad/<%= b.id %>/delete" method="POST" data-confirm="¿Liberar las fechas del <%= b.fecha_inicio %> al <%= b.fecha_fin %> para <%= b.unidad_nombre %>?">
+                <button type="submit" class="btn btn-danger btn-sm">Liberar fechas</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<%- include('../partials/admin-footer') %>

@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: posada-virgen-del-valle
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm run db:init && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_SSL
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: posada-virgen-del-valle-db
+          property: connectionString
+      - key: SITE_URL
+        sync: false
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASS
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_TO
+        value: virgendelvalleriochico@gmail.com
+
+databases:
+  - name: posada-virgen-del-valle-db
+    plan: free
+    databaseName: posada_virgen_del_valle
+    user: posada_user

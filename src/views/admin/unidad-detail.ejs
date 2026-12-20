@@ -1,0 +1,217 @@
+<%- include('../partials/admin-header', { pageTitle: unit.nombre }) %>
+
+<div class="page-header">
+  <div>
+    <a href="/admin/unidades" style="font-size:13px;color:var(--ambar-dorado);text-decoration:none;font-weight:600;">← Volver a Habitaciones y Anexos</a>
+    <h1><%= unit.nombre %></h1>
+    <p>Edita la información de la unidad, sus subcategorías/partes y administra sus fotografías con texto alternativo SEO y portada.</p>
+  </div>
+  <div class="inline-actions">
+    <form action="/admin/unidades/<%= unit.id %>/toggle" method="POST">
+      <input type="hidden" name="redirect" value="/admin/unidades/<%= unit.id %>" />
+      <button type="submit" class="btn <%= unit.is_active ? 'btn-eco' : 'btn-outline' %>">
+        <%= unit.is_active ? 'Visible en la Web (Ocultar)' : 'Oculta (Activar en Web)' %>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Editar datos de la unidad -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Datos generales de la unidad</h2>
+  </div>
+  <div class="panel-body">
+    <form action="/admin/unidades/<%= unit.id %>/update" method="POST" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="grid-3">
+        <div class="field">
+          <label for="nombre">Nombre *</label>
+          <input id="nombre" name="nombre" type="text" class="input" required value="<%= unit.nombre %>" />
+        </div>
+        <div class="field">
+          <label for="tipo">Tipo</label>
+          <select id="tipo" name="tipo" class="select">
+            <option value="habitacion" <%= unit.tipo === 'habitacion' ? 'selected' : '' %>>Habitación</option>
+            <option value="anexo" <%= unit.tipo === 'anexo' ? 'selected' : '' %>>Anexo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="capacidad">Capacidad</label>
+          <input id="capacidad" name="capacidad" type="number" min="1" max="30" class="input mono" value="<%= unit.capacidad %>" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="descripcion">Descripción</label>
+          <textarea id="descripcion" name="descripcion" class="textarea"><%= unit.descripcion %></textarea>
+        </div>
+        <div class="field">
+          <label for="amenidades">Amenidades (separadas por coma)</label>
+          <textarea id="amenidades" name="amenidades" class="textarea"><%= unit.amenidades %></textarea>
+        </div>
+      </div>
+
+      <div class="inline-actions" style="justify-content:space-between;">
+        <div class="inline-actions" style="gap:16px;">
+          <div class="field" style="flex-direction:row;align-items:center;gap:8px;">
+            <label for="sort_order">Orden:</label>
+            <input id="sort_order" name="sort_order" type="number" class="input mono" value="<%= unit.sort_order %>" style="width:84px;padding:7px 10px;" />
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" name="is_active" <%= unit.is_active ? 'checked' : '' %> /> Activa en web pública
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Agregar nueva parte / subcategoría -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>Agregar Subcategoría / Parte (Ej. Dormitorio, Baño, Patio, Anexo)</h2>
+  </div>
+  <div class="panel-body">
+    <form action="/admin/unidades/<%= unit.id %>/partes" method="POST" class="grid-3" style="align-items:end;">
+      <div class="field">
+        <label for="p_nombre">Nombre de la parte *</label>
+        <input id="p_nombre" name="nombre" type="text" class="input" required placeholder="Ej. Baño, Patio, Terraza..." />
+      </div>
+      <div class="field">
+        <label for="p_desc">Descripción breve</label>
+        <input id="p_desc" name="descripcion" type="text" class="input" placeholder="Detalles de este ambiente..." />
+      </div>
+      <div class="inline-actions">
+        <input name="sort_order" type="number" class="input mono" value="<%= unit.partes.length + 1 %>" style="width:76px;" title="Orden" />
+        <button type="submit" class="btn btn-coastal">Agregar Parte</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Listado de partes y sus fotos -->
+<% unit.partes.forEach(function(parte) { %>
+  <section class="panel">
+    <div class="panel-header">
+      <div>
+        <h3>Parte: <%= parte.nombre %></h3>
+        <span style="font-size:13px;color:var(--neutral-40);"><%= parte.fotos.length %> foto(s) · Orden <%= parte.sort_order %></span>
+      </div>
+      <form action="/admin/partes/<%= parte.id %>/delete" method="POST" data-confirm="¿Eliminar la parte '<%= parte.nombre %>' y todas sus fotos?">
+        <button type="submit" class="btn btn-danger btn-sm">Eliminar Parte</button>
+      </form>
+    </div>
+
+    <div class="panel-body" style="display:flex;flex-direction:column;gap:20px;">
+      <!-- Editar parte -->
+      <form action="/admin/partes/<%= parte.id %>/update" method="POST" class="grid-3" style="align-items:end;padding-bottom:16px;border-bottom:1px solid var(--neutral-90);">
+        <div class="field">
+          <label>Nombre de la parte</label>
+          <input name="nombre" type="text" class="input" value="<%= parte.nombre %>" required />
+        </div>
+        <div class="field">
+          <label>Descripción</label>
+          <input name="descripcion" type="text" class="input" value="<%= parte.descripcion %>" />
+        </div>
+        <div class="inline-actions">
+          <input name="sort_order" type="number" class="input mono" value="<%= parte.sort_order %>" style="width:76px;" />
+          <button type="submit" class="btn btn-outline btn-sm">Actualizar Parte</button>
+        </div>
+      </form>
+
+      <!-- Subir nueva foto a esta parte -->
+      <form action="/admin/partes/<%= parte.id %>/fotos" method="POST" enctype="multipart/form-data" style="background:var(--brisa-suave);padding:16px;border-radius:var(--radius-md);display:flex;flex-direction:column;gap:12px;">
+        <strong style="font-size:14px;">Añadir foto a "<%= parte.nombre %>"</strong>
+        <div class="grid-2">
+          <div class="field">
+            <label>Subir archivo de imagen (JPG/PNG/WEBP)</label>
+            <input type="file" name="imagen" accept="image/*" class="input" />
+          </div>
+          <div class="field">
+            <label>O pegar URL / ruta existente</label>
+            <input type="text" name="url_o_ruta" class="input" placeholder="https://... o /images/..." />
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Título visible</label>
+            <input type="text" name="titulo" class="input" placeholder="Ej. Vista del dormitorio" />
+          </div>
+          <div class="field">
+            <label>Texto alternativo (alt_text SEO) *</label>
+            <input type="text" name="alt_text" class="input" required placeholder="Ej. Dormitorio en Posada Virgen del Valle Río Chico" />
+          </div>
+          <div class="field">
+            <label>Orden</label>
+            <input type="number" name="sort_order" class="input mono" value="<%= parte.fotos.length + 1 %>" />
+          </div>
+        </div>
+        <div class="inline-actions" style="justify-content:space-between;">
+          <label class="checkbox-row">
+            <input type="checkbox" name="es_portada" /> Usar como foto de portada de <%= unit.nombre %>
+          </label>
+          <button type="submit" class="btn btn-primary btn-sm">Subir / Agregar Foto</button>
+        </div>
+      </form>
+
+      <!-- Fotos existentes -->
+      <% if (parte.fotos.length > 0) { %>
+        <div class="photo-admin-grid">
+          <% parte.fotos.forEach(function(foto) { %>
+            <div class="photo-admin-card">
+              <img src="<%= foto.url_o_ruta %>" alt="<%= foto.alt_text || foto.titulo %>" />
+              <div class="photo-admin-body">
+                <% if (foto.es_portada) { %>
+                  <span class="pill pill-solar" style="align-self:flex-start;">★ Portada de la unidad</span>
+                <% } %>
+                <form action="/admin/fotos/<%= foto.id %>/update" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:8px;">
+                  <input type="hidden" name="redirect" value="/admin/unidades/<%= unit.id %>" />
+                  <div class="field">
+                    <label>Título</label>
+                    <input type="text" name="titulo" class="input" value="<%= foto.titulo %>" style="padding:7px 10px;font-size:13px;" />
+                  </div>
+                  <div class="field">
+                    <label>Alt text (SEO)</label>
+                    <input type="text" name="alt_text" class="input" value="<%= foto.alt_text %>" style="padding:7px 10px;font-size:13px;" />
+                  </div>
+                  <div class="field">
+                    <label>Reemplazar imagen (opcional)</label>
+                    <input type="file" name="imagen" accept="image/*" class="input" style="padding:6px;font-size:12px;" />
+                  </div>
+                  <div class="inline-actions" style="justify-content:space-between;">
+                    <input type="number" name="sort_order" value="<%= foto.sort_order %>" class="input mono" style="width:68px;padding:6px 8px;" title="Orden" />
+                    <label class="checkbox-row" style="font-size:12px;">
+                      <input type="checkbox" name="es_portada" <%= foto.es_portada ? 'checked' : '' %> /> Portada
+                    </label>
+                  </div>
+                  <button type="submit" class="btn btn-outline btn-sm">Guardar Foto</button>
+                </form>
+
+                <div class="inline-actions" style="justify-content:space-between;padding-top:6px;border-top:1px solid var(--neutral-90);">
+                  <% if (!foto.es_portada) { %>
+                    <form action="/admin/fotos/<%= foto.id %>/portada" method="POST">
+                      <input type="hidden" name="redirect" value="/admin/unidades/<%= unit.id %>" />
+                      <button type="submit" class="btn btn-solar btn-sm">Hacer Portada</button>
+                    </form>
+                  <% } else { %>
+                    <span></span>
+                  <% } %>
+                  <form action="/admin/fotos/<%= foto.id %>/delete" method="POST" data-confirm="¿Eliminar esta fotografía?">
+                    <input type="hidden" name="redirect" value="/admin/unidades/<%= unit.id %>" />
+                    <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p style="margin:0;color:var(--neutral-40);font-size:14px;">Aún no hay fotos cargadas para esta parte.</p>
+      <% } %>
+    </div>
+  </section>
+<% }) %>
+
+<%- include('../partials/admin-footer') %>
