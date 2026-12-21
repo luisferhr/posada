@@ -23,14 +23,18 @@
     <% } %>
 
     <% messages.forEach(function(m) { %>
-      <article class="card" style="padding:20px;background:<%= m.leido ? 'var(--white)' : '#FFFDF7' %>;border-color:<%= m.leido ? 'var(--neutral-80)' : 'var(--ambar-dorado)' %>;">
+      <article class="card" style="padding:20px;background:<%= m.reserva_aprobada ? '#F5FBF6' : (m.leido ? 'var(--white)' : '#FFFDF7') %>;border-color:<%= m.reserva_aprobada ? 'var(--verde-tropical)' : (m.leido ? 'var(--neutral-80)' : 'var(--ambar-dorado)') %>;">
         <div class="inline-actions" style="justify-content:space-between;margin-bottom:12px;">
           <div>
             <div class="inline-actions" style="gap:8px;margin-bottom:4px;">
               <strong style="font-size:18px;"><%= m.nombre %></strong>
-              <span class="pill <%= m.leido ? 'pill-muted' : 'pill-amber' %>">
-                <%= m.leido ? 'Leído' : 'Nuevo / Sin leer' %>
-              </span>
+              <% if (m.reserva_aprobada) { %>
+                <span class="pill pill-eco">✓ Reserva aprobada</span>
+              <% } else { %>
+                <span class="pill <%= m.leido ? 'pill-muted' : 'pill-amber' %>">
+                  <%= m.leido ? 'Leído' : 'Nuevo / Sin leer' %>
+                </span>
+              <% } %>
             </div>
             <div style="font-size:13px;color:var(--neutral-40);">
               <%= m.email %> <%= m.telefono ? '· ' + m.telefono : '' %> · Recibido: <span class="mono"><%= new Date(m.created_at).toLocaleString('es-VE') %></span>
@@ -38,7 +42,25 @@
           </div>
 
           <div class="inline-actions">
+            <% if (m.reserva_aprobada) { %>
+              <a href="/admin/disponibilidad" class="btn btn-outline btn-sm">Ver en calendario</a>
+            <% } else if (m.canQuickApprove) { %>
+              <form
+                action="/admin/mensajes/<%= m.id %>/aprobar"
+                method="POST"
+                data-confirm="¿Aprobar reserva de <%= m.resolvedUnitLabel %> del <%= m.resolvedFechaInicio %> al <%= m.resolvedFechaFin %> y actualizar el calendario?"
+              >
+                <input type="hidden" name="unidad_id" value="<%= m.resolvedUnitId %>" />
+                <input type="hidden" name="fecha_inicio" value="<%= m.resolvedFechaInicio %>" />
+                <input type="hidden" name="fecha_fin" value="<%= m.resolvedFechaFin %>" />
+                <input type="hidden" name="redirect" value="/admin/mensajes?filter=<%= filter %>" />
+                <button type="submit" class="btn btn-primary btn-sm">Aprobar reserva</button>
+              </form>
+            <% } %>
             <a href="<%= m.mailtoUrl %>" class="btn btn-outline btn-sm">Responder Correo</a>
+            <% if (m.telUrl) { %>
+              <a href="<%= m.telUrl %>" class="btn btn-outline btn-sm">Llamar</a>
+            <% } %>
             <% if (m.waReplyUrl) { %>
               <a href="<%= m.waReplyUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-eco btn-sm">Responder WhatsApp</a>
             <% } %>
@@ -56,9 +78,13 @@
 
         <div class="inline-actions" style="gap:10px;margin-bottom:10px;">
           <span class="pill pill-coastal">Interés: <%= m.unidad_interes %></span>
+          <span class="pill pill-eco">Prefiere: <%= m.medioContactoLabel %></span>
           <span class="pill pill-muted mono"><%= m.personas %> huéspedes</span>
           <% if (m.fecha_checkin) { %>
-            <span class="pill pill-muted mono">Check-in: <%= m.fecha_checkin %></span>
+            <span class="pill pill-muted mono">Entrada: <%= m.fecha_checkin %></span>
+          <% } %>
+          <% if (m.fecha_checkout) { %>
+            <span class="pill pill-muted mono">Salida: <%= m.fecha_checkout %></span>
           <% } %>
           <% if (m.noches) { %>
             <span class="pill pill-muted mono"><%= m.noches %> noche(s)</span>
@@ -67,6 +93,37 @@
 
         <% if (m.comentarios) { %>
           <div style="background:var(--brisa-suave);padding:12px 14px;border-radius:var(--radius-md);font-size:14px;color:var(--verde-bosque);white-space:pre-wrap;"><%= m.comentarios %></div>
+        <% } %>
+
+        <% if (!m.reserva_aprobada && !m.canQuickApprove) { %>
+          <details style="margin-top:12px;border-top:1px solid var(--neutral-90);padding-top:12px;">
+            <summary style="cursor:pointer;font-weight:600;font-size:14px;color:var(--ambar-dorado);">
+              Aprobar reserva manualmente (elegir habitación y fechas)
+            </summary>
+            <form action="/admin/mensajes/<%= m.id %>/aprobar" method="POST" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;">
+              <input type="hidden" name="redirect" value="/admin/mensajes?filter=<%= filter %>" />
+              <div class="field">
+                <label>Habitación / Modalidad *</label>
+                <select name="unidad_id" class="select" required>
+                  <option value="all" <%= m.resolvedUnitId === 'all' ? 'selected' : '' %>>Posada completa</option>
+                  <% units.forEach(function(u) { %>
+                    <option value="<%= u.id %>" <%= m.resolvedUnitId === String(u.id) ? 'selected' : '' %>><%= u.nombre %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="field">
+                <label>Fecha de entrada *</label>
+                <input type="date" name="fecha_inicio" class="input mono" required value="<%= m.resolvedFechaInicio || todayIso %>" />
+              </div>
+              <div class="field">
+                <label>Fecha de salida *</label>
+                <input type="date" name="fecha_fin" class="input mono" required value="<%= m.resolvedFechaFin || todayIso %>" />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Confirmar reserva</button>
+              </div>
+            </form>
+          </details>
         <% } %>
       </article>
     <% }) %>

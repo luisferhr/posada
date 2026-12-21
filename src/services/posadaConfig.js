@@ -20,6 +20,12 @@ const posadaConfig = {
   telefonoDisplay: '+58 (412) 7035925',
   telefonoE164: '+584127035925',
   whatsappNumber: '584127035925',
+  mapsUrl: 'https://maps.app.goo.gl/C9seSDfeE1xEgEHH6',
+  mapsEmbedUrl: 'https://www.google.com/maps?q=10.3228883,-65.972442&hl=es&z=16&output=embed',
+  coordenadas: {
+    lat: 10.3228883,
+    lng: -65.972442,
+  },
   rating: '4.8',
   servicios: [
     {

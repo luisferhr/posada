@@ -47,7 +47,10 @@
 <div class="grid-2">
   <section class="panel">
     <div class="panel-header">
-      <h2>Últimas consultas recibidas</h2>
+      <div>
+        <h2>Últimas consultas recibidas</h2>
+        <span style="font-size:12px;color:var(--neutral-40);">Haz clic en cualquier consulta para ver detalles y aprobar o responder</span>
+      </div>
       <a href="/admin/mensajes" class="btn btn-outline btn-sm">Ver todas</a>
     </div>
     <div class="table-wrap">
@@ -64,19 +67,34 @@
             <tr><td colspan="3" style="color:var(--neutral-40);">Aún no hay mensajes registrados.</td></tr>
           <% } %>
           <% recentMessages.forEach(function(m) { %>
-            <tr>
+            <tr
+              class="clickable-row"
+              tabindex="0"
+              role="button"
+              data-open-inquiry="<%= m.id %>"
+              aria-label="Ver detalles de la consulta de <%= m.nombre %>"
+            >
               <td>
                 <strong><%= m.nombre %></strong><br />
                 <span style="font-size:12px;color:var(--neutral-40);"><%= m.email %></span>
               </td>
               <td>
                 <%= m.unidad_interes %><br />
-                <span class="mono" style="font-size:12px;color:var(--neutral-40);"><%= m.personas %> pers. <%= m.fecha_checkin ? '· ' + m.fecha_checkin : '' %></span>
+                <span class="mono" style="font-size:12px;color:var(--neutral-40);">
+                  <%= m.personas %> pers.<%= m.fecha_checkin ? ' · ' + m.fecha_checkin : '' %><%= m.fecha_checkout ? ' → ' + m.fecha_checkout : '' %>
+                </span>
               </td>
               <td>
-                <span class="pill <%= m.leido ? 'pill-muted' : 'pill-amber' %>">
-                  <%= m.leido ? 'Leído' : 'Sin leer' %>
-                </span>
+                <div class="row-status-cell">
+                  <% if (m.reserva_aprobada) { %>
+                    <span class="pill pill-eco">Aprobada</span>
+                  <% } else { %>
+                    <span class="pill <%= m.leido ? 'pill-muted' : 'pill-amber' %>">
+                      <%= m.leido ? 'Leído' : 'Sin leer' %>
+                    </span>
+                  <% } %>
+                  <span class="row-chevron" aria-hidden="true">›</span>
+                </div>
               </td>
             </tr>
           <% }) %>
@@ -87,7 +105,10 @@
 
   <section class="panel">
     <div class="panel-header">
-      <h2>Próximas fechas apartadas</h2>
+      <div>
+        <h2>Próximas fechas apartadas</h2>
+        <span style="font-size:12px;color:var(--neutral-40);">Haz clic en cualquier bloqueo para editar o liberar fechas</span>
+      </div>
       <a href="/admin/disponibilidad" class="btn btn-outline btn-sm">Abrir calendario</a>
     </div>
     <div class="table-wrap">
@@ -104,13 +125,22 @@
             <tr><td colspan="3" style="color:var(--neutral-40);">No hay bloqueos próximos registrados.</td></tr>
           <% } %>
           <% upcomingBookings.forEach(function(b) { %>
-            <tr>
+            <tr
+              class="clickable-row"
+              tabindex="0"
+              role="button"
+              data-open-booking="<%= b.id %>"
+              aria-label="Ver detalles del bloqueo de <%= b.unidad_nombre %>"
+            >
               <td><strong><%= b.unidad_nombre %></strong></td>
               <td class="mono" style="font-size:13px;"><%= b.fecha_inicio %> → <%= b.fecha_fin %></td>
               <td>
-                <span class="pill <%= b.estado === 'reservada' ? 'pill-danger' : (b.estado === 'pendiente' ? 'pill-amber' : 'pill-muted') %>">
-                  <%= b.estado %>
-                </span>
+                <div class="row-status-cell">
+                  <span class="pill <%= b.estado === 'reservada' ? 'pill-danger' : (b.estado === 'pendiente' ? 'pill-amber' : 'pill-muted') %>">
+                    <%= b.estado %>
+                  </span>
+                  <span class="row-chevron" aria-hidden="true">›</span>
+                </div>
               </td>
             </tr>
           <% }) %>
@@ -119,5 +149,167 @@
     </div>
   </section>
 </div>
+
+<!-- Modal: Detalle y acciones de Consulta -->
+<div id="dashboardInquiryModal" class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="inqModalTitle" hidden>
+  <div class="admin-modal-dialog">
+    <div class="admin-modal-header">
+      <div>
+        <div class="inline-actions" style="gap:8px;margin-bottom:4px;">
+          <h2 id="inqModalTitle" class="admin-modal-title">Detalle de consulta</h2>
+          <span id="inqModalStatusPill" class="pill pill-amber">Sin leer</span>
+        </div>
+        <div id="inqModalMeta" style="font-size:13px;color:var(--neutral-40);"></div>
+      </div>
+      <button type="button" class="admin-modal-close" data-close-modal aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="admin-modal-body">
+      <div class="modal-detail-grid">
+        <div class="modal-detail-item">
+          <small>Habitación / Interés</small>
+          <strong id="inqModalUnit">—</strong>
+        </div>
+        <div class="modal-detail-item">
+          <small>Prefiere contacto por</small>
+          <strong id="inqModalPref">—</strong>
+        </div>
+        <div class="modal-detail-item">
+          <small>Huéspedes</small>
+          <strong id="inqModalGuests" class="mono">—</strong>
+        </div>
+        <div class="modal-detail-item">
+          <small>Fechas solicitadas</small>
+          <strong id="inqModalDates" class="mono">—</strong>
+        </div>
+      </div>
+
+      <div id="inqModalCommentsWrap" class="modal-comments-box" hidden>
+        <small>Comentarios del huésped</small>
+        <p id="inqModalComments"></p>
+      </div>
+
+      <!-- Aprobación manual cuando faltan datos de habitación/fechas -->
+      <div id="inqModalManualApproveWrap" class="modal-subpanel" hidden>
+        <strong>Aprobar reserva y actualizar calendario</strong>
+        <form id="inqModalManualApproveForm" method="POST" style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
+          <input type="hidden" name="redirect" value="/admin" />
+          <div class="field">
+            <label>Habitación / Modalidad *</label>
+            <select id="inqManualUnit" name="unidad_id" class="select" required>
+              <option value="all">Posada completa</option>
+              <% units.forEach(function(u) { %>
+                <option value="<%= u.id %>"><%= u.nombre %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="field">
+            <label>Fecha entrada *</label>
+            <input id="inqManualStart" type="date" name="fecha_inicio" class="input mono" required value="<%= todayIso %>" />
+          </div>
+          <div class="field">
+            <label>Fecha salida *</label>
+            <input id="inqManualEnd" type="date" name="fecha_fin" class="input mono" required value="<%= todayIso %>" />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Confirmar reserva</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="admin-modal-actions">
+        <!-- Aprobación rápida en 1 clic -->
+        <form id="inqModalQuickApproveForm" method="POST" hidden>
+          <input type="hidden" name="unidad_id" id="inqQuickUnitId" />
+          <input type="hidden" name="fecha_inicio" id="inqQuickStart" />
+          <input type="hidden" name="fecha_fin" id="inqQuickEnd" />
+          <input type="hidden" name="redirect" value="/admin" />
+          <button type="submit" class="btn btn-primary btn-sm">Aprobar reserva</button>
+        </form>
+
+        <a id="inqModalCalendarLink" href="/admin/disponibilidad" class="btn btn-outline btn-sm" hidden>Ver en calendario</a>
+        <a id="inqModalMailLink" href="#" class="btn btn-outline btn-sm">Responder Correo</a>
+        <a id="inqModalTelLink" href="#" class="btn btn-outline btn-sm" hidden>Llamar</a>
+        <a id="inqModalWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-eco btn-sm" hidden>Responder WhatsApp</a>
+
+        <form id="inqModalToggleReadForm" method="POST">
+          <input type="hidden" name="redirect" value="/admin" />
+          <button type="submit" id="inqModalToggleReadBtn" class="btn btn-ghost btn-sm">Marcar leído</button>
+        </form>
+
+        <form id="inqModalDeleteForm" method="POST" data-confirm="¿Eliminar esta consulta permanentemente?">
+          <input type="hidden" name="redirect" value="/admin" />
+          <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Detalle y acciones de Fecha Apartada / Bloqueo -->
+<div id="dashboardBookingModal" class="admin-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bkModalTitle" hidden>
+  <div class="admin-modal-dialog">
+    <div class="admin-modal-header">
+      <div>
+        <div class="inline-actions" style="gap:8px;margin-bottom:4px;">
+          <h2 id="bkModalTitle" class="admin-modal-title">Detalle de reserva / bloqueo</h2>
+          <span id="bkModalStatusPill" class="pill pill-danger">reservada</span>
+        </div>
+        <div id="bkModalMeta" style="font-size:13px;color:var(--neutral-40);"></div>
+      </div>
+      <button type="button" class="admin-modal-close" data-close-modal aria-label="Cerrar">×</button>
+    </div>
+
+    <div class="admin-modal-body">
+      <form id="bkModalUpdateForm" method="POST" style="display:flex;flex-direction:column;gap:14px;">
+        <input type="hidden" name="redirect" value="/admin" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="bkModalInicio">Fecha inicio *</label>
+            <input id="bkModalInicio" name="fecha_inicio" type="date" class="input mono" required />
+          </div>
+          <div class="field">
+            <label for="bkModalFin">Fecha fin *</label>
+            <input id="bkModalFin" name="fecha_fin" type="date" class="input mono" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="bkModalEstado">Estado</label>
+          <select id="bkModalEstado" name="estado" class="select">
+            <option value="reservada">Reservada (Confirmada)</option>
+            <option value="pendiente">Pendiente de pago / confirmación</option>
+            <option value="mantenimiento">Mantenimiento</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="bkModalNota">Nota interna</label>
+          <input id="bkModalNota" name="nota_interna" type="text" class="input" placeholder="Ej. Familia Pérez, abono confirmado" />
+        </div>
+
+        <div class="admin-modal-actions" style="justify-content:space-between;">
+          <div class="inline-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+            <a href="/admin/disponibilidad" class="btn btn-outline btn-sm">Abrir calendario completo</a>
+          </div>
+        </div>
+      </form>
+
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--neutral-90);display:flex;justify-content:flex-end;">
+        <form id="bkModalDeleteForm" method="POST">
+          <input type="hidden" name="redirect" value="/admin" />
+          <button type="submit" class="btn btn-danger btn-sm">Liberar fechas</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="dashboardDataJson" type="application/json"><%- JSON.stringify({
+  inquiries: recentMessages,
+  bookings: upcomingBookings,
+  todayIso: todayIso
+}).replace(/</g, '\\u003c') %></script>
 
 <%- include('../partials/admin-footer') %>

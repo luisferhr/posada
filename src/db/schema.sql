@@ -111,14 +111,21 @@ CREATE TABLE IF NOT EXISTS mensajes (
   nombre VARCHAR(140) NOT NULL,
   email VARCHAR(180) NOT NULL,
   telefono VARCHAR(60) NOT NULL DEFAULT '',
+  medio_contacto VARCHAR(30) NOT NULL DEFAULT 'mail',
   unidad_interes VARCHAR(160) NOT NULL DEFAULT 'Posada completa',
   personas INTEGER NOT NULL DEFAULT 2 CHECK (personas > 0 AND personas <= 50),
   fecha_checkin DATE NULL,
+  fecha_checkout DATE NULL,
   noches INTEGER NULL CHECK (noches IS NULL OR noches > 0),
   comentarios TEXT NOT NULL DEFAULT '',
   leido BOOLEAN NOT NULL DEFAULT FALSE,
+  reserva_aprobada BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS fecha_checkout DATE NULL;
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS medio_contacto VARCHAR(30) NOT NULL DEFAULT 'mail';
+ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS reserva_aprobada BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE INDEX IF NOT EXISTS idx_mensajes_leido_fecha
   ON mensajes (leido, created_at DESC);

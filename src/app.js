@@ -30,6 +30,7 @@ function createApp() {
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
           imgSrc: ["'self'", 'data:', 'https:', 'http:'],
+          frameSrc: ["'self'", 'https://www.google.com', 'https://maps.google.com'],
           connectSrc: ["'self'"],
           upgradeInsecureRequests: null,
         },

@@ -14,9 +14,10 @@ async function exportFullBackup() {
                   TO_CHAR(fecha_fin, 'YYYY-MM-DD') AS fecha_fin,
                   estado, nota_interna, created_at
            FROM fechas_apartadas ORDER BY fecha_inicio ASC, id ASC`),
-    query(`SELECT id, nombre, email, telefono, unidad_interes, personas,
+    query(`SELECT id, nombre, email, telefono, medio_contacto, unidad_interes, personas,
                   TO_CHAR(fecha_checkin, 'YYYY-MM-DD') AS fecha_checkin,
-                  noches, comentarios, leido, created_at
+                  TO_CHAR(fecha_checkout, 'YYYY-MM-DD') AS fecha_checkout,
+                  noches, comentarios, leido, reserva_aprobada, created_at
            FROM mensajes ORDER BY created_at DESC`),
   ]);
 

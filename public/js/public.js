@@ -2,19 +2,32 @@
   'use strict';
 
   // --------------------------------------------------------------------------
-  // 1. Menú móvil
+  // 1. Header transparente sobre el hero + menú móvil
   // --------------------------------------------------------------------------
+  const siteHeader = document.querySelector('.site-header');
   const mobileBtn = document.getElementById('mobileMenuBtn');
   const mobileDrawer = document.getElementById('mobileNavDrawer');
+
+  function syncHeaderScrollState() {
+    if (!siteHeader) return;
+    siteHeader.classList.toggle('scrolled', window.scrollY > 40);
+  }
+  if (siteHeader) {
+    syncHeaderScrollState();
+    window.addEventListener('scroll', syncHeaderScrollState, { passive: true });
+  }
+
   if (mobileBtn && mobileDrawer) {
     mobileBtn.addEventListener('click', () => {
       const open = mobileDrawer.classList.toggle('open');
       mobileBtn.setAttribute('aria-expanded', String(open));
+      if (siteHeader) siteHeader.classList.toggle('menu-open', open);
     });
     mobileDrawer.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => {
         mobileDrawer.classList.remove('open');
         mobileBtn.setAttribute('aria-expanded', 'false');
+        if (siteHeader) siteHeader.classList.remove('menu-open');
       });
     });
   }
@@ -198,153 +211,434 @@
   });
 
   // --------------------------------------------------------------------------
-  // 5. Botones rápidos "Consultar Promo" y "Consultar esta unidad"
+  // 5. Utilidades y botones rápidos de Promociones
   // --------------------------------------------------------------------------
-  const contactSection = document.getElementById('contacto');
-  const unidadSelectForm = document.getElementById('unidad_interes');
-  const comentariosField = document.getElementById('comentarios');
+  const summaryComentariosField = document.getElementById('summary_comentarios');
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   document.querySelectorAll('[data-prefill-interest]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const interest = btn.dataset.prefillInterest;
       const note = btn.dataset.prefillNote || '';
-      if (unidadSelectForm && interest) {
-        let matched = false;
-        Array.from(unidadSelectForm.options).forEach((opt) => {
-          if (opt.value === interest) {
-            unidadSelectForm.value = interest;
-            matched = true;
-          }
-        });
-        if (!matched) {
-          const opt = document.createElement('option');
-          opt.value = interest;
-          opt.textContent = interest;
-          unidadSelectForm.appendChild(opt);
-          unidadSelectForm.value = interest;
-        }
+      if (summaryComentariosField && note) {
+        summaryComentariosField.value = note;
       }
-      if (comentariosField && note) {
-        comentariosField.value = note;
+      const calStatus = document.getElementById('calStatusBar');
+      if (calStatus && note) {
+        calStatus.innerHTML = `<strong>Promoción seleccionada:</strong> Elige tu habitación y haz clic en la fecha de entrada y salida para enviar tu consulta con esta promoción.`;
       }
-      if (contactSection) {
-        contactSection.scrollIntoView({ behavior: 'smooth' });
-      }
+      document.getElementById('disponibilidad')?.scrollIntoView({ behavior: 'smooth' });
     });
   });
 
   // --------------------------------------------------------------------------
-  // 6. Calendario de Disponibilidad en Tiempo Real (PostgreSQL API)
+  // 6. Calendario de Disponibilidad por Habitación (Radio + Preferencia de contacto + Entrada/Salida + Resumen)
   // --------------------------------------------------------------------------
   const calRoot = document.getElementById('availabilityCalendar');
   if (calRoot) {
-    const unitSelector = document.getElementById('availUnitSelect');
+    const unitRadios = Array.from(document.querySelectorAll('input[name="availUnit"]'));
+    const unitRadioLabels = Array.from(document.querySelectorAll('[data-unit-radio-label]'));
+    const contactPrefRadios = Array.from(document.querySelectorAll('input[name="medio_contacto"]'));
+    const contactPrefLabels = Array.from(document.querySelectorAll('[data-contact-pref-label]'));
+    const activeUnitBadge = document.getElementById('calActiveUnitBadge');
     const monthTitle = document.getElementById('calMonthTitle');
     const calGrid = document.getElementById('calGrid');
     const prevBtn = document.getElementById('calPrevMonth');
     const nextBtn = document.getElementById('calNextMonth');
     const statusBar = document.getElementById('calStatusBar');
-    const checkinInput = document.getElementById('fecha_checkin');
+
+    const rangeStartPill = document.getElementById('rangeStartPill');
+    const rangeEndPill = document.getElementById('rangeEndPill');
+    const rangeStartValue = document.getElementById('rangeStartValue');
+    const rangeEndValue = document.getElementById('rangeEndValue');
+    const clearDatesBtn = document.getElementById('calClearDates');
+
+    const summaryCard = document.getElementById('availInquirySummary');
+    const summaryUnitName = document.getElementById('summaryUnitName');
+    const summaryUnitCap = document.getElementById('summaryUnitCap');
+    const summaryCheckin = document.getElementById('summaryCheckin');
+    const summaryCheckout = document.getElementById('summaryCheckout');
+    const summaryNights = document.getElementById('summaryNights');
+    const summaryContactPref = document.getElementById('summaryContactPref');
+    const summaryEditDatesBtn = document.getElementById('summaryEditDatesBtn');
+    const summaryForm = document.getElementById('availSummaryForm');
+    const summaryFeedback = document.getElementById('availSummaryFeedback');
+    const summaryPersonasInput = document.getElementById('summary_personas');
+    const summaryTelefonoInput = document.getElementById('summary_telefono');
+    const summaryTelefonoLabel = document.getElementById('summaryTelefonoLabel');
 
     const monthNames = [
       'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
       'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
     ];
 
+    const contactPrefLabelsMap = {
+      mail: 'Mail',
+      llamada: 'Llamada',
+      whatsapp: 'WhatsApp',
+    };
+
     let currentYear = parseInt(calRoot.dataset.year, 10) || new Date().getFullYear();
     let currentMonth = parseInt(calRoot.dataset.month, 10) || new Date().getMonth() + 1;
     const todayIso = calRoot.dataset.today || new Date().toISOString().slice(0, 10);
 
+    let selectedCheckIn = null;
+    let selectedCheckOut = null;
+    let currentMonthDays = [];
+    const monthDaysCache = new Map();
+
     const statusLabels = {
       libre: 'Libre',
-      parcial: 'Parcial',
       ocupada: 'Ocupada',
       reservada: 'Reservada',
       pendiente: 'Pendiente',
       mantenimiento: 'Mant.',
     };
 
-    async function loadCalendar() {
-      const unidadId = unitSelector ? unitSelector.value : 'all';
+    function formatDateHuman(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function diffNights(startIso, endIso) {
+      const ms = Date.parse(`${endIso}T00:00:00Z`) - Date.parse(`${startIso}T00:00:00Z`);
+      return Math.max(1, Math.round(ms / 86400000));
+    }
+
+    function getSelectedUnit() {
+      const checked = unitRadios.find((r) => r.checked) || unitRadios[0];
+      if (!checked) return null;
+      return {
+        id: checked.value,
+        name: checked.dataset.unitName || 'Habitación seleccionada',
+        capacity: parseInt(checked.dataset.unitCapacity, 10) || 20,
+        type: checked.dataset.unitType || 'Habitación',
+      };
+    }
+
+    function getSelectedContactPref() {
+      const checked = contactPrefRadios.find((r) => r.checked) || contactPrefRadios[0];
+      return checked ? checked.value : 'mail';
+    }
+
+    function syncContactPrefStyles() {
+      const pref = getSelectedContactPref();
+      contactPrefLabels.forEach((lbl) => {
+        const input = lbl.querySelector('input[type="radio"]');
+        lbl.classList.toggle('selected', Boolean(input && input.checked));
+      });
+      if (summaryContactPref) {
+        summaryContactPref.textContent = contactPrefLabelsMap[pref] || 'Mail';
+      }
+      const needsPhone = pref === 'llamada' || pref === 'whatsapp';
+      if (summaryTelefonoInput) {
+        summaryTelefonoInput.required = needsPhone;
+      }
+      if (summaryTelefonoLabel) {
+        summaryTelefonoLabel.textContent = needsPhone
+          ? `Teléfono / WhatsApp * (para ${contactPrefLabelsMap[pref]})`
+          : 'Teléfono / WhatsApp';
+      }
+    }
+
+    function syncRadioCardStyles() {
+      unitRadioLabels.forEach((lbl) => {
+        const input = lbl.querySelector('input[type="radio"]');
+        lbl.classList.toggle('selected', Boolean(input && input.checked));
+      });
+      const unit = getSelectedUnit();
+      if (unit && activeUnitBadge) {
+        activeUnitBadge.textContent = unit.name;
+      }
+      if (unit && summaryPersonasInput) {
+        summaryPersonasInput.max = String(unit.capacity);
+        const currentVal = parseInt(summaryPersonasInput.value, 10) || 2;
+        if (currentVal > unit.capacity) {
+          summaryPersonasInput.value = String(unit.capacity);
+        }
+      }
+    }
+
+    function updateRangeIndicators() {
+      if (rangeStartValue) {
+        rangeStartValue.textContent = selectedCheckIn
+          ? formatDateHuman(selectedCheckIn)
+          : '1er clic en el calendario';
+      }
+      if (rangeEndValue) {
+        rangeEndValue.textContent = selectedCheckOut
+          ? formatDateHuman(selectedCheckOut)
+          : selectedCheckIn
+            ? 'Ahora elige fecha de salida'
+            : '2do clic en el calendario';
+      }
+      if (rangeStartPill) rangeStartPill.classList.toggle('active', Boolean(selectedCheckIn));
+      if (rangeEndPill) rangeEndPill.classList.toggle('active', Boolean(selectedCheckOut));
+      if (clearDatesBtn) clearDatesBtn.hidden = !selectedCheckIn;
+    }
+
+    function hideSummary() {
+      if (summaryCard) summaryCard.hidden = true;
+      if (summaryFeedback) {
+        summaryFeedback.className = 'form-feedback';
+        summaryFeedback.innerHTML = '';
+      }
+    }
+
+    function showSummary({ scroll = false } = {}) {
+      const unit = getSelectedUnit();
+      if (!summaryCard || !unit || !selectedCheckIn || !selectedCheckOut) return;
+      const nights = diffNights(selectedCheckIn, selectedCheckOut);
+
+      if (summaryUnitName) summaryUnitName.textContent = unit.name;
+      if (summaryUnitCap) summaryUnitCap.textContent = `${unit.type} · Hasta ${unit.capacity} personas`;
+      if (summaryCheckin) summaryCheckin.textContent = formatDateHuman(selectedCheckIn);
+      if (summaryCheckout) summaryCheckout.textContent = formatDateHuman(selectedCheckOut);
+      if (summaryNights) summaryNights.textContent = `${nights} noche${nights === 1 ? '' : 's'}`;
+      syncContactPrefStyles();
+
+      summaryCard.hidden = false;
+      if (scroll) {
+        summaryCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function clearSelectedDates({ keepStatus = false } = {}) {
+      selectedCheckIn = null;
+      selectedCheckOut = null;
+      updateRangeIndicators();
+      hideSummary();
+      renderCalendarDays();
+      if (!keepStatus && statusBar) {
+        const unit = getSelectedUnit();
+        statusBar.textContent = unit
+          ? `Mostrando disponibilidad de ${unit.name}. Haz clic en un día libre para la fecha de entrada y luego otro para la fecha de salida.`
+          : 'Selecciona una habitación para ver su disponibilidad.';
+      }
+    }
+
+    async function fetchMonthDays(unitId, year, month) {
+      const key = `${unitId}:${year}-${month}`;
+      const res = await fetch(
+        `/api/disponibilidad?unidadId=${encodeURIComponent(unitId)}&year=${year}&month=${month}`
+      );
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Error al cargar');
+      monthDaysCache.set(key, data.days);
+      return data.days;
+    }
+
+    async function isRangeAvailable(unitId, startIso, endIso) {
+      const [startY, startM] = startIso.split('-').map(Number);
+      const [endY, endM] = endIso.split('-').map(Number);
+
+      let y = startY;
+      let m = startM;
+      const allDays = [];
+
+      while (y < endY || (y === endY && m <= endM)) {
+        const key = `${unitId}:${y}-${m}`;
+        let days = monthDaysCache.get(key);
+        if (!days) {
+          days = await fetchMonthDays(unitId, y, m);
+        }
+        allDays.push(...days);
+        m += 1;
+        if (m > 12) {
+          m = 1;
+          y += 1;
+        }
+      }
+
+      for (const dayObj of allDays) {
+        if (dayObj.date >= startIso && dayObj.date <= endIso && dayObj.status !== 'libre') {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function renderCalendarDays() {
+      if (!calGrid) return;
+      const firstWeekday = new Date(Date.UTC(currentYear, currentMonth - 1, 1)).getUTCDay();
+      const leadingBlanks = (firstWeekday + 6) % 7;
+
+      calGrid.innerHTML = '';
+      for (let i = 0; i < leadingBlanks; i++) {
+        const blank = document.createElement('div');
+        blank.className = 'cal-cell cal-empty';
+        calGrid.appendChild(blank);
+      }
+
+      currentMonthDays.forEach((d) => {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        const isPast = d.date < todayIso;
+        const isToday = d.date === todayIso;
+        const isStart = selectedCheckIn && d.date === selectedCheckIn;
+        const isEnd = selectedCheckOut && d.date === selectedCheckOut;
+        const isBetween =
+          selectedCheckIn && selectedCheckOut && d.date > selectedCheckIn && d.date < selectedCheckOut;
+
+        const classes = [`cal-cell`, `cal-${d.status}`];
+        if (isPast) classes.push('cal-past');
+        if (isToday) classes.push('cal-today');
+        if (isStart) classes.push('cal-range-start');
+        if (isEnd) classes.push('cal-range-end');
+        if (isBetween) classes.push('cal-range-between');
+
+        cell.className = classes.join(' ');
+        cell.disabled = isPast;
+
+        const shortLabel = statusLabels[d.status] || d.status;
+        const badgeHtml = isStart
+          ? '<span class="cal-range-badge">Entrada</span>'
+          : isEnd
+            ? '<span class="cal-range-badge">Salida</span>'
+            : '';
+
+        cell.innerHTML = `
+          <span class="cal-day-top">
+            <span class="cal-day-num">${d.day}</span>
+            ${badgeHtml}
+          </span>
+          <span class="cal-day-tag">${shortLabel}</span>
+        `;
+
+        cell.addEventListener('click', () => handleDayClick(d, isPast));
+        calGrid.appendChild(cell);
+      });
+    }
+
+    async function handleDayClick(d, isPast) {
+      if (isPast) return;
+      const unit = getSelectedUnit();
+      if (!unit) return;
+
+      if (d.status !== 'libre') {
+        if (statusBar) {
+          const label = statusLabels[d.status] || d.status;
+          statusBar.innerHTML = `<strong>${formatDateHuman(d.date)}:</strong> No disponible (${escapeHtml(label)}) para <strong>${escapeHtml(unit.name)}</strong>. Selecciona un día marcado como <strong>Libre</strong>.`;
+        }
+        return;
+      }
+
+      if (!selectedCheckIn || (selectedCheckIn && selectedCheckOut)) {
+        selectedCheckIn = d.date;
+        selectedCheckOut = null;
+        hideSummary();
+        updateRangeIndicators();
+        renderCalendarDays();
+        if (statusBar) {
+          statusBar.innerHTML = `<strong>Entrada: ${formatDateHuman(selectedCheckIn)}.</strong> Ahora haz clic en una fecha posterior libre para elegir la <strong>fecha de salida</strong>.`;
+        }
+        return;
+      }
+
+      if (d.date <= selectedCheckIn) {
+        selectedCheckIn = d.date;
+        selectedCheckOut = null;
+        hideSummary();
+        updateRangeIndicators();
+        renderCalendarDays();
+        if (statusBar) {
+          statusBar.innerHTML = `<strong>Nueva entrada: ${formatDateHuman(selectedCheckIn)}.</strong> Ahora haz clic en una fecha posterior libre para elegir la <strong>fecha de salida</strong>.`;
+        }
+        return;
+      }
+
+      try {
+        const available = await isRangeAvailable(unit.id, selectedCheckIn, d.date);
+        if (!available) {
+          if (statusBar) {
+            statusBar.innerHTML = `<strong>Rango no disponible:</strong> Hay fechas ocupadas entre el ${formatDateHuman(selectedCheckIn)} y el ${formatDateHuman(d.date)} en <strong>${escapeHtml(unit.name)}</strong>. Elige otra fecha de salida.`;
+          }
+          return;
+        }
+      } catch (err) {
+        if (statusBar) {
+          statusBar.textContent = `No se pudo validar el rango seleccionado (${err.message}).`;
+        }
+        return;
+      }
+
+      selectedCheckOut = d.date;
+      const nights = diffNights(selectedCheckIn, selectedCheckOut);
+      updateRangeIndicators();
+      renderCalendarDays();
+      showSummary({ scroll: true });
+      if (statusBar) {
+        statusBar.innerHTML = `<strong>Rango seleccionado:</strong> del ${formatDateHuman(selectedCheckIn)} al ${formatDateHuman(selectedCheckOut)} (${nights} noche${nights === 1 ? '' : 's'}) en <strong>${escapeHtml(unit.name)}</strong>. Completa tus datos en el resumen inferior para enviar tu consulta.`;
+      }
+    }
+
+    async function loadCalendar({ preserveDates = false } = {}) {
+      const unit = getSelectedUnit();
+      syncRadioCardStyles();
+
       if (monthTitle) {
         monthTitle.textContent = `${monthNames[currentMonth - 1]} ${currentYear}`;
       }
+      if (!unit) {
+        if (calGrid) {
+          calGrid.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--neutral-40);">No hay habitaciones activas disponibles.</div>';
+        }
+        return;
+      }
+
+      if (!preserveDates) {
+        selectedCheckIn = null;
+        selectedCheckOut = null;
+        updateRangeIndicators();
+        hideSummary();
+      }
+
       if (calGrid) {
         calGrid.innerHTML = '<div style="grid-column:1/-1;padding:24px;text-align:center;color:var(--neutral-40);">Sincronizando disponibilidad...</div>';
       }
 
       try {
-        const res = await fetch(
-          `/api/disponibilidad?unidadId=${encodeURIComponent(unidadId)}&year=${currentYear}&month=${currentMonth}`
-        );
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Error al cargar');
+        currentMonthDays = await fetchMonthDays(unit.id, currentYear, currentMonth);
+        renderCalendarDays();
 
-        const firstWeekday = new Date(Date.UTC(currentYear, currentMonth - 1, 1)).getUTCDay();
-        // Convert Sunday=0 to Monday-first offset (Mon=0..Sun=6)
-        const leadingBlanks = (firstWeekday + 6) % 7;
-
-        calGrid.innerHTML = '';
-        for (let i = 0; i < leadingBlanks; i++) {
-          const blank = document.createElement('div');
-          blank.className = 'cal-cell cal-empty';
-          calGrid.appendChild(blank);
-        }
-
-        data.days.forEach((d) => {
-          const cell = document.createElement('button');
-          cell.type = 'button';
-          const isPast = d.date < todayIso;
-          const isToday = d.date === todayIso;
-          cell.className = `cal-cell cal-${d.status}${isPast ? ' cal-past' : ''}${isToday ? ' cal-today' : ''}`;
-          cell.disabled = isPast;
-
-          let shortLabel = statusLabels[d.status] || d.status;
-          if (unidadId === 'all' && d.status === 'parcial') {
-            shortLabel = `${d.availableCount}/${d.totalUnits} libre`;
-          }
-
-          cell.innerHTML = `
-            <span class="cal-day-num">${d.day}</span>
-            <span class="cal-day-tag">${shortLabel}</span>
-          `;
-
-          cell.addEventListener('click', () => {
-            if (isPast) return;
-            if (d.status === 'libre' || d.status === 'parcial') {
-              if (checkinInput) checkinInput.value = d.date;
-              if (statusBar) {
-                statusBar.innerHTML = `<strong>${d.date}:</strong> ${
-                  d.status === 'libre'
-                    ? 'Disponible. Fecha seleccionada para tu consulta de reserva.'
-                    : `Disponibilidad parcial (${d.availableCount} de ${d.totalUnits} unidades libres). Fecha prellenada en el formulario.`
-                } <a href="#contacto" style="color:var(--ambar-dorado);font-weight:600;">Ir al formulario →</a>`;
-              }
-            } else if (statusBar) {
-              const detailText = (d.details || [])
-                .map((x) => `${x.unidad_nombre} (${x.estado})`)
-                .join(', ');
-              statusBar.innerHTML = `<strong>${d.date}:</strong> Fecha no disponible (${detailText || shortLabel}). Elige un día en turquesa para consultar.`;
-            }
-          });
-
-          calGrid.appendChild(cell);
-        });
-
-        if (statusBar) {
-          const selectedLabel = unitSelector
-            ? unitSelector.options[unitSelector.selectedIndex].textContent
-            : 'Posada completa';
-          statusBar.textContent = `Mostrando disponibilidad en tiempo real para: ${selectedLabel}. Haz clic en una fecha libre para prellenar tu check-in.`;
+        if (statusBar && !selectedCheckIn) {
+          statusBar.textContent = `Mostrando disponibilidad de ${unit.name}. Haz clic en un día libre para la fecha de entrada y luego otro para la fecha de salida.`;
         }
       } catch (err) {
         if (calGrid) {
-          calGrid.innerHTML = `<div style="grid-column:1/-1;padding:20px;color:var(--error);">No se pudo cargar el calendario (${err.message}).</div>`;
+          calGrid.innerHTML = `<div style="grid-column:1/-1;padding:20px;color:var(--error);">No se pudo cargar el calendario (${escapeHtml(err.message)}).</div>`;
         }
       }
     }
 
-    if (unitSelector) unitSelector.addEventListener('change', loadCalendar);
+    function selectUnitById(unitId) {
+      const targetRadio = unitRadios.find((r) => r.value === String(unitId));
+      if (!targetRadio) return false;
+      targetRadio.checked = true;
+      monthDaysCache.clear();
+      loadCalendar({ preserveDates: false });
+      return true;
+    }
+
+    unitRadios.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        monthDaysCache.clear();
+        loadCalendar({ preserveDates: false });
+      });
+    });
+
+    contactPrefRadios.forEach((radio) => {
+      radio.addEventListener('change', syncContactPrefStyles);
+    });
+
     if (prevBtn) {
       prevBtn.addEventListener('click', () => {
         currentMonth -= 1;
@@ -352,9 +646,10 @@
           currentMonth = 12;
           currentYear -= 1;
         }
-        loadCalendar();
+        loadCalendar({ preserveDates: true });
       });
     }
+
     if (nextBtn) {
       nextBtn.addEventListener('click', () => {
         currentMonth += 1;
@@ -362,78 +657,117 @@
           currentMonth = 1;
           currentYear += 1;
         }
-        loadCalendar();
+        loadCalendar({ preserveDates: true });
       });
     }
 
-    // Permitir abrir calendario directamente filtrado por una unidad desde su tarjeta
+    if (clearDatesBtn) {
+      clearDatesBtn.addEventListener('click', () => clearSelectedDates());
+    }
+
+    if (summaryEditDatesBtn) {
+      summaryEditDatesBtn.addEventListener('click', () => {
+        clearSelectedDates();
+        calRoot.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
+
+    // Selección desde la sección de Habitaciones y Anexos
     document.querySelectorAll('[data-check-unit-avail]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const uid = btn.dataset.checkUnitAvail;
-        if (unitSelector && uid) {
-          unitSelector.value = uid;
-          loadCalendar();
+        if (uid) {
+          selectUnitById(uid);
         }
         document.getElementById('disponibilidad')?.scrollIntoView({ behavior: 'smooth' });
       });
     });
 
-    loadCalendar();
-  }
-
-  // --------------------------------------------------------------------------
-  // 7. Formulario de Contacto / Consulta de Reserva
-  // --------------------------------------------------------------------------
-  const contactForm = document.getElementById('contactForm');
-  const feedbackBox = document.getElementById('contactFeedback');
-
-  if (contactForm && feedbackBox) {
-    contactForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const submitBtn = contactForm.querySelector('button[type="submit"]');
-      const originalText = submitBtn ? submitBtn.textContent : '';
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Enviando consulta...';
-      }
-
-      const payload = Object.fromEntries(new FormData(contactForm).entries());
-
-      try {
-        const res = await fetch('/api/mensajes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || 'No se pudo enviar tu consulta.');
+    // Envío de consulta desde el resumen de disponibilidad
+    if (summaryForm && summaryFeedback) {
+      summaryForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const unit = getSelectedUnit();
+        if (!unit || !selectedCheckIn || !selectedCheckOut) {
+          summaryFeedback.className = 'form-feedback form-feedback-error show';
+          summaryFeedback.innerHTML = '<strong>Faltan datos:</strong> Selecciona primero una habitación, la fecha de entrada y la fecha de salida en el calendario.';
+          return;
         }
 
-        feedbackBox.className = 'form-feedback form-feedback-success show';
-        feedbackBox.innerHTML = `
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-            <span class="pill pill-eco">Confirmado</span>
-            <strong style="font-size:18px;">Mensaje enviado</strong>
-          </div>
-          <p style="margin:0;font-size:14px;">${data.detail || 'Recibimos tu consulta de reserva en Posada Eco Turística Virgen del Valle.'}</p>
-          <div class="feedback-actions">
-            <a href="${data.whatsappUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-eco btn-sm">
-              Continuar por WhatsApp (+58 412 7035925)
-            </a>
-          </div>
-        `;
-        contactForm.reset();
-      } catch (err) {
-        feedbackBox.className = 'form-feedback form-feedback-error show';
-        feedbackBox.innerHTML = `<strong>No se pudo enviar el mensaje:</strong> ${err.message}`;
-      } finally {
+        const submitBtn = summaryForm.querySelector('button[type="submit"]');
+        const originalText = submitBtn ? submitBtn.textContent : '';
         if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalText;
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Enviando consulta...';
         }
-      }
-    });
+
+        const formData = Object.fromEntries(new FormData(summaryForm).entries());
+        const nights = diffNights(selectedCheckIn, selectedCheckOut);
+        const medioContacto = getSelectedContactPref();
+        const payload = {
+          nombre: formData.nombre,
+          email: formData.email,
+          telefono: formData.telefono,
+          medio_contacto: medioContacto,
+          unidad_interes: unit.name,
+          personas: formData.personas,
+          fecha_checkin: selectedCheckIn,
+          fecha_checkout: selectedCheckOut,
+          noches: nights,
+          comentarios: formData.comentarios,
+        };
+
+        try {
+          const res = await fetch('/api/mensajes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'No se pudo enviar tu consulta.');
+          }
+
+          const medioLabel = contactPrefLabelsMap[medioContacto] || 'Mail';
+          summaryFeedback.className = 'form-feedback form-feedback-success show';
+          summaryFeedback.innerHTML = `
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;">
+              <span class="pill pill-eco">Consulta enviada</span>
+              <strong style="font-size:18px;">¡Recibimos tu solicitud!</strong>
+            </div>
+            <p style="margin:0 0 8px;font-size:14px;">${escapeHtml(data.detail)}</p>
+            <p style="margin:0;font-size:13px;opacity:0.9;">
+              <strong>${escapeHtml(unit.name)}</strong> · Entrada: <span class="mono">${formatDateHuman(selectedCheckIn)}</span> · Salida: <span class="mono">${formatDateHuman(selectedCheckOut)}</span> (${nights} noche${nights === 1 ? '' : 's'}) · Contacto preferido: <strong>${escapeHtml(medioLabel)}</strong>
+            </p>
+            <div class="feedback-actions">
+              <a href="${escapeHtml(data.mailtoUrl)}" class="btn btn-outline btn-sm">
+                Responder / Enviar por Correo
+              </a>
+              <a href="${escapeHtml(data.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-eco btn-sm">
+                Responder / Enviar por WhatsApp
+              </a>
+            </div>
+          `;
+          summaryForm.reset();
+          if (summaryPersonasInput) {
+            summaryPersonasInput.value = String(Math.min(2, unit.capacity));
+          }
+          syncContactPrefStyles();
+        } catch (err) {
+          summaryFeedback.className = 'form-feedback form-feedback-error show';
+          summaryFeedback.innerHTML = `<strong>No se pudo enviar la consulta:</strong> ${escapeHtml(err.message)}`;
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+          }
+        }
+      });
+    }
+
+    syncContactPrefStyles();
+    updateRangeIndicators();
+    loadCalendar({ preserveDates: false });
   }
 })();

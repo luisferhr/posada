@@ -54,7 +54,7 @@
         <a class="nav-link" href="#habitaciones">Habitaciones y Anexos</a>
         <a class="nav-link" href="#galeria">Galería</a>
         <a class="nav-link" href="#disponibilidad">Disponibilidad</a>
-        <a class="nav-link" href="#contacto">Contacto</a>
+        <a class="nav-link" href="#ubicacion">Ubicación</a>
       </nav>
 
       <div class="header-actions">
@@ -73,7 +73,7 @@
       <a class="nav-link" href="#habitaciones">Habitaciones y Anexos</a>
       <a class="nav-link" href="#galeria">Galería</a>
       <a class="nav-link" href="#disponibilidad">Disponibilidad</a>
-      <a class="nav-link" href="#contacto">Contacto y Reserva</a>
+      <a class="nav-link" href="#ubicacion">Ubicación</a>
       <a href="#disponibilidad" class="btn btn-primary" style="margin-top:8px;">Consulta Disponibilidad</a>
     </div>
   </header>
@@ -81,58 +81,25 @@
   <main>
     <!-- HERO -->
     <section id="inicio" class="hero-section">
-      <div class="container hero-grid">
-        <div>
-          <div class="hero-badges">
-            <span class="pill pill-eco">Eco-Turismo Costero · Desde <%= posada.fundacion %></span>
-            <span class="pill pill-solar">★ <%= posada.rating %>/5 Huéspedes felices</span>
-            <span class="pill pill-coastal">Piscina 24h · Río Chico, Miranda</span>
-          </div>
+      <img
+        class="hero-bg-image"
+        src="<%= heroPhoto ? heroPhoto.url_o_ruta : '/images/hero-posada.jpg' %>"
+        alt="<%= heroPhoto && heroPhoto.alt_text ? heroPhoto.alt_text : 'Piscina y jardines tropicales de Posada Eco Turística Virgen del Valle en Río Chico, Miranda' %>"
+        loading="eager"
+      />
+      <div class="hero-overlay" aria-hidden="true"></div>
 
-          <h1 class="hero-title">Tu refugio playero en Río Chico, Miranda</h1>
-
-          <p class="hero-lead">
-            En <strong><%= posada.nombre %></strong> combinamos el descanso tropical con la calidez familiar venezolana.
-            Alójate con tu familia o grupo de hasta <strong><%= posada.capacidadMax %> personas</strong>, a pocos minutos de las playas y con piscina abierta las 24 horas.
-          </p>
-
-          <div class="hero-cta-row">
-            <a href="#disponibilidad" class="btn btn-primary">Consulta Disponibilidad</a>
-            <a href="#habitaciones" class="btn btn-outline">Ver Habitaciones y Anexos</a>
-            <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-eco">WhatsApp Directo</a>
-          </div>
-
-          <div class="hero-facts">
-            <div class="hero-fact">
-              <span class="hero-fact-value">1–<%= posada.capacidadMax %> personas</span>
-              <span class="hero-fact-label"><%= posada.habitacionesBase %> habitaciones · <%= posada.banosBase %> baños</span>
-            </div>
-            <div class="hero-fact">
-              <span class="hero-fact-value"><%= posada.checkin %></span>
-              <span class="hero-fact-label">Check-in</span>
-            </div>
-            <div class="hero-fact">
-              <span class="hero-fact-value"><%= posada.checkout %></span>
-              <span class="hero-fact-label">Check-out</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-media-frame">
-          <img
-            src="<%= heroPhoto ? heroPhoto.url_o_ruta : '/images/hero-posada.jpg' %>"
-            alt="<%= heroPhoto && heroPhoto.alt_text ? heroPhoto.alt_text : 'Piscina y jardines tropicales de Posada Eco Turística Virgen del Valle en Río Chico, Miranda' %>"
-            loading="eager"
-          />
-          <div class="hero-media-badge">
-            <div>
-              <strong><%= posada.ubicacion %></strong>
-              <span>Piscina 24h · Cocina equipada · Parrilla · Estacionamiento propio</span>
-            </div>
-            <span class="pill pill-coastal mono">24h</span>
-          </div>
-        </div>
+      <div class="container hero-content">
+        <h1 class="hero-title">Tu refugio playero en Río Chico, Miranda</h1>
+        <p class="hero-lead">
+          En <strong><%= posada.nombre %></strong> combinamos el descanso tropical con la calidez familiar venezolana.
+          Alójate con tu familia o grupo de hasta <strong><%= posada.capacidadMax %> personas</strong>, a pocos minutos de las playas y con piscina abierta las 24 horas.
+        </p>
       </div>
+
+      <a href="#historia" class="hero-scroll-cue" aria-label="Explorar la posada">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </a>
     </section>
 
     <!-- HISTORIA Y SERVICIOS -->
@@ -361,17 +328,9 @@
                     <button
                       type="button"
                       class="btn btn-primary"
-                      data-prefill-interest="<%= unit.nombre %>"
-                      data-prefill-note="Hola, deseo consultar disponibilidad y tarifa para <%= unit.nombre %>."
-                    >
-                      Consultar esta unidad
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-outline"
                       data-check-unit-avail="<%= unit.id %>"
                     >
-                      Ver calendario
+                      Ver disponibilidad y consultar
                     </button>
                   </div>
                 </div>
@@ -438,30 +397,68 @@
           <span class="section-eyebrow">Sincronizado en Tiempo Real</span>
           <h2 class="section-title">Disponibilidad por habitación</h2>
           <p class="section-subtitle">
-            Consulta al instante las fechas libres o apartadas por unidad o para la posada completa. Selecciona una fecha disponible para iniciar tu consulta de reserva.
+            Elige una habitación para ver su disponibilidad en el calendario. Haz clic primero en la <strong>fecha de entrada</strong> y luego en la <strong>fecha de salida</strong> para ver el resumen y enviar tu consulta.
           </p>
         </div>
 
         <div class="availability-layout">
           <div class="card availability-sidebar">
-            <div class="field">
-              <label for="availUnitSelect">Seleccionar habitación o modalidad</label>
-              <select id="availUnitSelect" class="select">
-                <option value="all">Posada completa (todas las unidades activas)</option>
-                <% units.forEach(function(u) { %>
-                  <option value="<%= u.id %>"><%= u.nombre %> (hasta <%= u.capacidad %> pers.)</option>
-                <% }) %>
-              </select>
-            </div>
+            <fieldset class="unit-radio-fieldset">
+              <legend>1. Selecciona la habitación</legend>
+              <% if (units.length === 0) { %>
+                <p style="margin:0;font-size:13px;color:var(--neutral-40);">No hay habitaciones activas configuradas.</p>
+              <% } else { %>
+                <div class="unit-radio-list" id="availUnitRadioGroup" role="radiogroup" aria-label="Seleccionar habitación">
+                  <% units.forEach(function(u, idx) { %>
+                    <label class="unit-radio-option <%= idx === 0 ? 'selected' : '' %>" data-unit-radio-label>
+                      <input
+                        type="radio"
+                        name="availUnit"
+                        value="<%= u.id %>"
+                        data-unit-name="<%= u.nombre %>"
+                        data-unit-capacity="<%= u.capacidad %>"
+                        data-unit-type="<%= u.tipo === 'anexo' ? 'Anexo' : 'Habitación' %>"
+                        <%= idx === 0 ? 'checked' : '' %>
+                      />
+                      <span class="unit-radio-body">
+                        <strong class="unit-radio-name"><%= u.nombre %></strong>
+                        <span class="unit-radio-meta">
+                          <%= u.tipo === 'anexo' ? 'Anexo' : 'Habitación' %> · Hasta <%= u.capacidad %> personas
+                        </span>
+                      </span>
+                    </label>
+                  <% }) %>
+                </div>
+              <% } %>
+            </fieldset>
+
+            <fieldset class="unit-radio-fieldset">
+              <legend>2. ¿Por dónde prefieres que te contactemos?</legend>
+              <div class="contact-pref-group" id="contactPrefRadioGroup" role="radiogroup" aria-label="Preferencia de contacto">
+                <label class="contact-pref-option selected" data-contact-pref-label>
+                  <input type="radio" name="medio_contacto" value="mail" checked />
+                  <span>Mail</span>
+                </label>
+                <label class="contact-pref-option" data-contact-pref-label>
+                  <input type="radio" name="medio_contacto" value="llamada" />
+                  <span>Llamada</span>
+                </label>
+                <label class="contact-pref-option" data-contact-pref-label>
+                  <input type="radio" name="medio_contacto" value="whatsapp" />
+                  <span>WhatsApp</span>
+                </label>
+              </div>
+            </fieldset>
 
             <div>
               <h3 style="font-size:15px;margin:0 0 10px;">Leyenda del calendario</h3>
               <div class="availability-legend">
                 <div class="legend-item"><span class="legend-dot dot-libre"></span> Libre</div>
-                <div class="legend-item"><span class="legend-dot dot-parcial"></span> Parcial</div>
-                <div class="legend-item"><span class="legend-dot dot-reservada"></span> Reservada / Ocupada</div>
+                <div class="legend-item"><span class="legend-dot dot-reservada"></span> Reservada</div>
                 <div class="legend-item"><span class="legend-dot dot-pendiente"></span> Pendiente</div>
                 <div class="legend-item"><span class="legend-dot dot-mantenimiento"></span> Mantenimiento</div>
+                <div class="legend-item"><span class="legend-dot dot-seleccionada"></span> Entrada / Salida</div>
+                <div class="legend-item"><span class="legend-dot dot-rango"></span> Estadía elegida</div>
               </div>
             </div>
 
@@ -469,8 +466,6 @@
               <strong>Horarios de estadía:</strong><br />
               Check-in: <span class="mono"><%= posada.checkin %></span> · Check-out: <span class="mono"><%= posada.checkout %></span>
             </div>
-
-            <a href="#contacto" class="btn btn-primary">Solicitar Reserva</a>
           </div>
 
           <div
@@ -479,13 +474,34 @@
             data-year="<%= initialYear %>"
             data-month="<%= initialMonth %>"
             data-today="<%= todayIso %>"
+            data-checkin-time="<%= posada.checkin %>"
+            data-checkout-time="<%= posada.checkout %>"
           >
             <div class="calendar-header">
-              <h3 id="calMonthTitle" class="calendar-month-title">Cargando mes...</h3>
+              <div>
+                <span id="calActiveUnitBadge" class="pill pill-coastal" style="margin-bottom:6px;">
+                  <%= units.length > 0 ? units[0].nombre : 'Sin habitación' %>
+                </span>
+                <h3 id="calMonthTitle" class="calendar-month-title">Cargando mes...</h3>
+              </div>
               <div class="calendar-nav-btns">
                 <button type="button" id="calPrevMonth" class="btn btn-outline btn-sm" aria-label="Mes anterior">← Anterior</button>
                 <button type="button" id="calNextMonth" class="btn btn-outline btn-sm" aria-label="Mes siguiente">Siguiente →</button>
               </div>
+            </div>
+
+            <div class="range-selection-bar" aria-live="polite">
+              <div class="range-pill" id="rangeStartPill">
+                <small>Fecha de entrada</small>
+                <strong id="rangeStartValue">1er clic en el calendario</strong>
+              </div>
+              <div class="range-pill" id="rangeEndPill">
+                <small>Fecha de salida</small>
+                <strong id="rangeEndValue">2do clic en el calendario</strong>
+              </div>
+              <button type="button" id="calClearDates" class="btn btn-ghost btn-sm" hidden>
+                Limpiar fechas
+              </button>
             </div>
 
             <div class="cal-weekdays" aria-hidden="true">
@@ -495,114 +511,123 @@
             <div id="calGrid" class="cal-grid" aria-live="polite"></div>
 
             <div id="calStatusBar" class="calendar-status-bar">
-              Haz clic en un día libre para prellenar tu fecha de check-in en el formulario.
+              Haz clic en un día libre para marcar tu fecha de entrada y luego otro día libre para la fecha de salida.
             </div>
           </div>
+        </div>
+
+        <!-- RESUMEN DE LA CONSULTA (aparece al elegir entrada y salida) -->
+        <div id="availInquirySummary" class="card inquiry-summary-card" hidden aria-live="polite">
+          <div class="inquiry-summary-header">
+            <div>
+              <span class="section-eyebrow" style="margin-bottom:4px;">Paso final · Resumen de tu consulta</span>
+              <h3 class="inquiry-summary-title">Confirma y envía tu solicitud</h3>
+            </div>
+            <button type="button" id="summaryEditDatesBtn" class="btn btn-outline btn-sm">Cambiar fechas</button>
+          </div>
+
+          <div class="inquiry-summary-grid">
+            <div class="summary-stat">
+              <small>Habitación seleccionada</small>
+              <strong id="summaryUnitName">—</strong>
+              <span id="summaryUnitCap">—</span>
+            </div>
+            <div class="summary-stat">
+              <small>Fecha de entrada (Check-in)</small>
+              <strong id="summaryCheckin" class="mono">—</strong>
+              <span>A partir de <%= posada.checkin %></span>
+            </div>
+            <div class="summary-stat">
+              <small>Fecha de salida (Check-out)</small>
+              <strong id="summaryCheckout" class="mono">—</strong>
+              <span>Hasta las <%= posada.checkout %></span>
+            </div>
+            <div class="summary-stat">
+              <small>Duración y contacto</small>
+              <strong id="summaryNights" class="mono">—</strong>
+              <span>Prefiere: <strong id="summaryContactPref" style="font-size:12px;">Mail</strong></span>
+            </div>
+          </div>
+
+          <div id="availSummaryFeedback" class="form-feedback" role="status" aria-live="polite"></div>
+
+          <form id="availSummaryForm" class="form-stack">
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="summary_nombre">Nombre completo *</label>
+                <input id="summary_nombre" name="nombre" type="text" class="input" required placeholder="Ej. Carlos Mendoza" />
+              </div>
+              <div class="field">
+                <label for="summary_email">Correo electrónico *</label>
+                <input id="summary_email" name="email" type="email" class="input" required placeholder="tu@correo.com" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="summary_telefono" id="summaryTelefonoLabel">Teléfono / WhatsApp</label>
+                <input id="summary_telefono" name="telefono" type="tel" class="input" placeholder="+58 412 0000000" />
+              </div>
+              <div class="field">
+                <label for="summary_personas">Número de huéspedes *</label>
+                <input id="summary_personas" name="personas" type="number" min="1" max="30" value="2" class="input mono" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="summary_comentarios">Comentarios o requerimientos especiales (opcional)</label>
+              <textarea id="summary_comentarios" name="comentarios" class="textarea" rows="2" placeholder="Ej. Deseo consultar servicio de comida casera, karaoke o llegada anticipada..."></textarea>
+            </div>
+
+            <div class="summary-submit-row">
+              <button type="submit" class="btn btn-primary">Enviar consulta</button>
+              <span class="summary-submit-hint">
+                Tu consulta llegará al panel de administración y al correo de la posada.
+              </span>
+            </div>
+          </form>
         </div>
       </div>
     </section>
 
-    <!-- CONTACTO Y CONSULTA DE RESERVA -->
-    <section id="contacto" class="section">
+    <!-- UBICACIÓN -->
+    <section id="ubicacion" class="section">
       <div class="container">
-        <div class="section-header">
-          <span class="section-eyebrow">Reserva Directa</span>
-          <h2 class="section-title">Envía tu consulta de reserva</h2>
-          <p class="section-subtitle">
-            Cuéntanos tus fechas, número de huéspedes y si deseas servicio de comida o karaoke opcional. Te respondemos por correo y también puedes continuar por WhatsApp.
-          </p>
+        <div class="section-header location-header">
+          <span class="section-eyebrow">Cómo Llegar</span>
+          <h2 class="section-title">Nuestra ubicación</h2>
         </div>
 
-        <div class="contact-grid">
-          <aside class="card contact-info-card">
-            <h3 style="font-family:var(--font-serif);font-size:26px;margin:0;">Contacto directo</h3>
-            <div class="contact-item">
-              <small>Ubicación</small>
-              <span><%= posada.ubicacion %></span>
+        <div class="location-centered">
+          <div class="location-map-frame">
+            <iframe
+              src="<%= posada.mapsEmbedUrl %>"
+              title="Mapa de ubicación de <%= posada.nombre %> en <%= posada.ubicacion %>"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+          </div>
+
+          <div class="location-footer-info">
+            <p class="location-address">
+              <strong>Dirección:</strong>
+              <a href="<%= posada.mapsUrl %>" target="_blank" rel="noopener noreferrer">
+                <%= posada.ubicacion %>
+              </a>
+            </p>
+            <p class="location-phone">
+              <strong>Teléfono / WhatsApp:</strong>
+              <a href="tel:<%= posada.telefonoE164 %>" class="mono"><%= posada.telefonoDisplay %></a>
+            </p>
+            <div class="location-actions">
+              <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-eco btn-sm">
+                WhatsApp (<%= posada.telefonoDisplay %>)
+              </a>
+              <a href="<%= posada.mapsUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                Abrir en Google Maps
+              </a>
             </div>
-            <div class="contact-item">
-              <small>Teléfono / WhatsApp</small>
-              <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="mono"><%= posada.telefonoDisplay %></a>
-            </div>
-            <div class="contact-item">
-              <small>Correo electrónico</small>
-              <a href="mailto:<%= posada.email %>"><%= posada.email %></a>
-            </div>
-            <div class="contact-item">
-              <small>Horarios</small>
-              <span class="mono">Check-in <%= posada.checkin %> · Check-out <%= posada.checkout %></span>
-            </div>
-            <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-eco">
-              Escribir por WhatsApp
-            </a>
-          </aside>
-
-          <div class="card contact-form-card">
-            <div id="contactFeedback" class="form-feedback" role="status" aria-live="polite" style="margin-bottom:18px;"></div>
-
-            <form id="contactForm" class="form-stack" action="/api/mensajes" method="POST">
-              <div class="form-grid-2">
-                <div class="field">
-                  <label for="nombre">Nombre completo *</label>
-                  <input id="nombre" name="nombre" type="text" class="input" required placeholder="Ej. Carlos Mendoza" />
-                </div>
-                <div class="field">
-                  <label for="email">Correo electrónico *</label>
-                  <input id="email" name="email" type="email" class="input" required placeholder="tu@correo.com" />
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label for="telefono">Teléfono / WhatsApp</label>
-                  <input id="telefono" name="telefono" type="tel" class="input" placeholder="+58 412 0000000" />
-                </div>
-                <div class="field">
-                  <label for="unidad_interes">Unidad o modalidad de interés</label>
-                  <select id="unidad_interes" name="unidad_interes" class="select">
-                    <option value="Posada completa">Posada completa (hasta <%= posada.capacidadMax %> personas)</option>
-                    <% units.forEach(function(u) { %>
-                      <option value="<%= u.nombre %>"><%= u.nombre %> (hasta <%= u.capacidad %> pers.)</option>
-                    <% }) %>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label for="personas">Número de huéspedes *</label>
-                  <input id="personas" name="personas" type="number" min="1" max="30" value="4" class="input mono" required />
-                </div>
-                <div class="field">
-                  <label for="fecha_checkin">Fecha estimada de Check-in</label>
-                  <input id="fecha_checkin" name="fecha_checkin" type="date" min="<%= todayIso %>" class="input mono" />
-                </div>
-              </div>
-
-              <div class="form-grid-2">
-                <div class="field">
-                  <label for="noches">Cantidad de noches</label>
-                  <input id="noches" name="noches" type="number" min="1" max="30" value="2" class="input mono" />
-                </div>
-                <div class="field" style="justify-content:flex-end;">
-                  <span style="font-size:12px;color:var(--neutral-40);padding:8px 0;">
-                    Recuerda: Check-in <%= posada.checkin %> / Check-out <%= posada.checkout %>.
-                  </span>
-                </div>
-              </div>
-
-              <div class="field">
-                <label for="comentarios">Comentarios o requerimientos especiales</label>
-                <textarea id="comentarios" name="comentarios" class="textarea" placeholder="Indícanos si deseas servicio de comida, karaoke opcional o detalles de tu grupo..."></textarea>
-              </div>
-
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
-                <button type="submit" class="btn btn-primary">Enviar Consulta</button>
-                <a href="<%= whatsappGeneralUrl %>" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
-                  Consultar por WhatsApp
-                </a>
-              </div>
-            </form>
           </div>
         </div>
       </div>
@@ -629,7 +654,7 @@
             <li><a href="#habitaciones">Habitaciones y Anexos</a></li>
             <li><a href="#galeria">Galería</a></li>
             <li><a href="#disponibilidad">Disponibilidad</a></li>
-            <li><a href="#contacto">Contacto y Reserva</a></li>
+            <li><a href="#ubicacion">Ubicación</a></li>
           </ul>
         </div>
 

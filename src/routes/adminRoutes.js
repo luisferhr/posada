@@ -60,6 +60,7 @@ router.post('/disponibilidad/:id/delete', adminController.deleteReservaBloqueo);
 
 // Mensajes
 router.get('/mensajes', adminController.renderMensajes);
+router.post('/mensajes/:id/aprobar', adminController.approveMensajeReserva);
 router.post('/mensajes/:id/toggle-leido', adminController.toggleMensajeLeido);
 router.post('/mensajes/:id/delete', adminController.deleteMensaje);
 

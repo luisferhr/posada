@@ -36,12 +36,79 @@ async function getAdminBaseLocals(req, activeNav) {
   };
 }
 
+function addDaysToIso(isoDate, days) {
+  if (!isoDate || !days) return '';
+  const dt = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return '';
+  dt.setUTCDate(dt.getUTCDate() + parseInt(days, 10));
+  return dt.toISOString().slice(0, 10);
+}
+
+function enrichMessages(messages, units) {
+  const unitByNormalizedName = new Map(
+    units.map((u) => [String(u.nombre || '').trim().toLowerCase(), u])
+  );
+  const medioLabels = { mail: 'Mail', llamada: 'Llamada', whatsapp: 'WhatsApp' };
+
+  return messages.map((m) => {
+    const waDigits = posadaConfig.normalizePhoneForWhatsApp(m.telefono);
+    const datesPhrase =
+      m.fecha_checkin && m.fecha_checkout
+        ? ` del ${m.fecha_checkin} al ${m.fecha_checkout}`
+        : m.fecha_checkin
+          ? ` para el ${m.fecha_checkin}`
+          : '';
+    const replyText = encodeURIComponent(
+      `Hola ${m.nombre}, te saludamos de Posada Eco Turística Virgen del Valle (Río Chico) en respuesta a tu consulta para ${m.unidad_interes}${datesPhrase}.`
+    );
+    const telClean = m.telefono ? String(m.telefono).replace(/[^\d+]/g, '') : '';
+
+    const normInterest = String(m.unidad_interes || '').trim().toLowerCase();
+    const matchedUnit = unitByNormalizedName.get(normInterest) || null;
+    const isWholePosada = normInterest.includes('posada completa');
+    const resolvedUnitId = matchedUnit ? String(matchedUnit.id) : isWholePosada ? 'all' : '';
+    const resolvedUnitLabel = matchedUnit
+      ? matchedUnit.nombre
+      : isWholePosada
+        ? 'Posada completa'
+        : '';
+    const resolvedFechaInicio = m.fecha_checkin || '';
+    const resolvedFechaFin =
+      m.fecha_checkout ||
+      (m.fecha_checkin && m.noches ? addDaysToIso(m.fecha_checkin, m.noches) : m.fecha_checkin || '');
+
+    const canQuickApprove = Boolean(
+      !m.reserva_aprobada &&
+        resolvedUnitId &&
+        resolvedFechaInicio &&
+        resolvedFechaFin &&
+        resolvedFechaFin >= resolvedFechaInicio
+    );
+
+    return {
+      ...m,
+      createdAtFormatted: new Date(m.created_at).toLocaleString('es-VE'),
+      medioContactoLabel: medioLabels[m.medio_contacto] || 'Mail',
+      telUrl: telClean ? `tel:${telClean}` : null,
+      waReplyUrl: waDigits ? `https://wa.me/${waDigits}?text=${replyText}` : null,
+      mailtoUrl: `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(
+        `Respuesta a tu consulta - ${posadaConfig.nombre}`
+      )}&body=${replyText}`,
+      resolvedUnitId,
+      resolvedUnitLabel,
+      resolvedFechaInicio,
+      resolvedFechaFin,
+      canQuickApprove,
+    };
+  });
+}
+
 // ============================================================================
 // DASHBOARD
 // ============================================================================
 async function renderDashboard(req, res, next) {
   try {
-    const [base, unitMetrics, activePromosCount, bookingsCount, totalPhotos, recentMessages, upcomingBookings] =
+    const [base, unitMetrics, activePromosCount, bookingsCount, totalPhotos, recentMessages, upcomingBookings, units] =
       await Promise.all([
         getAdminBaseLocals(req, 'dashboard'),
         unidadModel.getUnitMetrics(),
@@ -50,7 +117,10 @@ async function renderDashboard(req, res, next) {
         fotoModel.countAllPhotos(),
         mensajeModel.listMessages({ filter: 'all' }),
         disponibilidadModel.listBookings({ includePast: false }),
+        unidadModel.listAllUnitsSimple(),
       ]);
+
+    const enrichedRecent = enrichMessages(recentMessages.slice(0, 5), units);
 
     res.render('admin/dashboard', {
       ...base,
@@ -62,7 +132,9 @@ async function renderDashboard(req, res, next) {
         mensajesSinLeer: base.unreadCount,
         totalFotos: totalPhotos,
       },
-      recentMessages: recentMessages.slice(0, 5),
+      units,
+      todayIso: new Date().toISOString().slice(0, 10),
+      recentMessages: enrichedRecent,
       upcomingBookings: upcomingBookings.slice(0, 6),
     });
   } catch (err) {
@@ -584,12 +656,13 @@ async function blockWholePosada(req, res, next) {
 }
 
 async function updateReservaBloqueo(req, res, next) {
+  const redirectUrl = req.body.redirect || '/admin/disponibilidad';
   try {
     const id = parseInt(req.params.id, 10);
     const { fecha_inicio, fecha_fin, estado, nota_interna } = req.body;
     if (fecha_fin < fecha_inicio) {
       setFlash(req, 'error', 'La fecha fin debe ser igual o posterior a la fecha de inicio.');
-      return res.redirect('/admin/disponibilidad');
+      return res.redirect(redirectUrl);
     }
     await disponibilidadModel.updateBooking(id, {
       fecha_inicio,
@@ -597,19 +670,20 @@ async function updateReservaBloqueo(req, res, next) {
       estado,
       nota_interna: String(nota_interna || '').trim(),
     });
-    setFlash(req, 'success', 'Bloqueo actualizado.');
-    return res.redirect('/admin/disponibilidad');
+    setFlash(req, 'success', 'Bloqueo actualizado correctamente.');
+    return res.redirect(redirectUrl);
   } catch (err) {
     next(err);
   }
 }
 
 async function deleteReservaBloqueo(req, res, next) {
+  const redirectUrl = req.body.redirect || '/admin/disponibilidad';
   try {
     const id = parseInt(req.params.id, 10);
     await disponibilidadModel.deleteBooking(id);
     setFlash(req, 'success', 'Fechas liberadas correctamente.');
-    return res.redirect('/admin/disponibilidad');
+    return res.redirect(redirectUrl);
   } catch (err) {
     next(err);
   }
@@ -621,30 +695,131 @@ async function deleteReservaBloqueo(req, res, next) {
 async function renderMensajes(req, res, next) {
   try {
     const filter = ['unread', 'read', 'all'].includes(req.query.filter) ? req.query.filter : 'all';
-    const [base, messages] = await Promise.all([
+    const [base, messages, units] = await Promise.all([
       getAdminBaseLocals(req, 'mensajes'),
       mensajeModel.listMessages({ filter }),
+      unidadModel.listAllUnitsSimple(),
     ]);
 
-    const enriched = messages.map((m) => {
-      const waDigits = posadaConfig.normalizePhoneForWhatsApp(m.telefono);
-      const replyText = encodeURIComponent(
-        `Hola ${m.nombre}, te saludamos de Posada Eco Turística Virgen del Valle (Río Chico) en respuesta a tu consulta para ${m.unidad_interes}.`
-      );
-      return {
-        ...m,
-        waReplyUrl: waDigits ? `https://wa.me/${waDigits}?text=${replyText}` : null,
-        mailtoUrl: `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(
-          `Respuesta a tu consulta - ${posadaConfig.nombre}`
-        )}&body=${replyText}`,
-      };
-    });
+    const enriched = enrichMessages(messages, units);
 
     res.render('admin/mensajes', {
       ...base,
       filter,
+      units,
+      todayIso: new Date().toISOString().slice(0, 10),
       messages: enriched,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function approveMensajeReserva(req, res, next) {
+  const redirectUrl = req.body.redirect || '/admin/mensajes';
+  try {
+    const id = parseInt(req.params.id, 10);
+    const m = await mensajeModel.getMessageById(id);
+    if (!m) {
+      setFlash(req, 'error', 'Consulta no encontrada.');
+      return res.redirect(redirectUrl);
+    }
+    if (m.reserva_aprobada) {
+      setFlash(req, 'error', 'Esta consulta ya fue aprobada anteriormente.');
+      return res.redirect(redirectUrl);
+    }
+
+    const units = await unidadModel.listAllUnitsSimple();
+    const rawUnitId = String(req.body.unidad_id || '').trim();
+    const fechaInicio = String(req.body.fecha_inicio || m.fecha_checkin || '').trim().slice(0, 10);
+    const fechaFin = String(
+      req.body.fecha_fin ||
+        m.fecha_checkout ||
+        (fechaInicio && m.noches ? addDaysToIso(fechaInicio, m.noches) : fechaInicio)
+    )
+      .trim()
+      .slice(0, 10);
+
+    let unidadTarget = rawUnitId;
+    if (!unidadTarget) {
+      const normInterest = String(m.unidad_interes || '').trim().toLowerCase();
+      if (normInterest.includes('posada completa')) {
+        unidadTarget = 'all';
+      } else {
+        const found = units.find((u) => String(u.nombre || '').trim().toLowerCase() === normInterest);
+        if (found) unidadTarget = String(found.id);
+      }
+    }
+
+    if (!unidadTarget) {
+      setFlash(req, 'error', 'Selecciona una habitación (o Posada completa) para aprobar la reserva.');
+      return res.redirect(redirectUrl);
+    }
+    if (!fechaInicio || !fechaFin) {
+      setFlash(req, 'error', 'Indica la fecha de entrada y salida para aprobar la reserva.');
+      return res.redirect(redirectUrl);
+    }
+    if (fechaFin < fechaInicio) {
+      setFlash(req, 'error', 'La fecha de salida debe ser igual o posterior a la fecha de entrada.');
+      return res.redirect(redirectUrl);
+    }
+
+    const conflicts = await disponibilidadModel.findConflictingBookings({
+      unidadId: unidadTarget,
+      fecha_inicio: fechaInicio,
+      fecha_fin: fechaFin,
+    });
+    if (conflicts.length > 0) {
+      const summaryConflict = conflicts
+        .map((c) => `${c.unidad_nombre} (${c.fecha_inicio} al ${c.fecha_fin}, ${c.estado})`)
+        .join('; ');
+      setFlash(
+        req,
+        'error',
+        `No se pudo aprobar: ya existen fechas bloqueadas en ese rango (${summaryConflict}).`
+      );
+      return res.redirect(redirectUrl);
+    }
+
+    const notaInterna =
+      String(req.body.nota_interna || '').trim() ||
+      `Reserva aprobada · ${m.nombre} (${m.personas} pers.) · Consulta #${m.id}`;
+
+    let unitLabel = 'Posada completa';
+    if (unidadTarget === 'all') {
+      const result = await disponibilidadModel.blockWholePosada({
+        fecha_inicio: fechaInicio,
+        fecha_fin: fechaFin,
+        estado: 'reservada',
+        nota_interna: notaInterna,
+      });
+      if (result.count === 0) {
+        setFlash(req, 'error', 'No hay habitaciones activas para reservar.');
+        return res.redirect(redirectUrl);
+      }
+    } else {
+      const unitObj = units.find((u) => String(u.id) === unidadTarget);
+      if (!unitObj) {
+        setFlash(req, 'error', 'La habitación seleccionada no existe.');
+        return res.redirect(redirectUrl);
+      }
+      unitLabel = unitObj.nombre;
+      await disponibilidadModel.createBooking({
+        unidad_id: unitObj.id,
+        fecha_inicio: fechaInicio,
+        fecha_fin: fechaFin,
+        estado: 'reservada',
+        nota_interna: notaInterna,
+      });
+    }
+
+    await mensajeModel.markMessageApproved(m.id);
+    setFlash(
+      req,
+      'success',
+      `Reserva aprobada para ${m.nombre} (${unitLabel}) del ${fechaInicio} al ${fechaFin}. El calendario de disponibilidad fue actualizado.`
+    );
+    return res.redirect(redirectUrl);
   } catch (err) {
     next(err);
   }
@@ -665,7 +840,7 @@ async function deleteMensaje(req, res, next) {
     const id = parseInt(req.params.id, 10);
     await mensajeModel.deleteMessage(id);
     setFlash(req, 'success', 'Mensaje eliminado de la bandeja.');
-    return res.redirect('/admin/mensajes');
+    return res.redirect(req.body.redirect || '/admin/mensajes');
   } catch (err) {
     next(err);
   }
@@ -716,6 +891,7 @@ module.exports = {
   updateReservaBloqueo,
   deleteReservaBloqueo,
   renderMensajes,
+  approveMensajeReserva,
   toggleMensajeLeido,
   deleteMensaje,
   exportBackupJson,

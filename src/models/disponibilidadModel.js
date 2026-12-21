@@ -201,6 +201,41 @@ async function blockWholePosada({ fecha_inicio, fecha_fin, estado = 'reservada',
   });
 }
 
+async function findConflictingBookings({ unidadId, fecha_inicio, fecha_fin }) {
+  const isAll = unidadId === 'all';
+  if (isAll) {
+    const { rows } = await query(
+      `SELECT fa.id, fa.unidad_id, u.nombre AS unidad_nombre,
+              TO_CHAR(fa.fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio,
+              TO_CHAR(fa.fecha_fin, 'YYYY-MM-DD') AS fecha_fin,
+              fa.estado
+       FROM fechas_apartadas fa
+       INNER JOIN unidades u ON u.id = fa.unidad_id
+       WHERE u.is_active = TRUE
+         AND fa.estado IN ('reservada', 'mantenimiento')
+         AND fa.fecha_inicio <= $2::date
+         AND fa.fecha_fin >= $1::date`,
+      [fecha_inicio, fecha_fin]
+    );
+    return rows;
+  }
+
+  const { rows } = await query(
+    `SELECT fa.id, fa.unidad_id, u.nombre AS unidad_nombre,
+            TO_CHAR(fa.fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio,
+            TO_CHAR(fa.fecha_fin, 'YYYY-MM-DD') AS fecha_fin,
+            fa.estado
+     FROM fechas_apartadas fa
+     INNER JOIN unidades u ON u.id = fa.unidad_id
+     WHERE fa.unidad_id = $1
+       AND fa.estado IN ('reservada', 'mantenimiento')
+       AND fa.fecha_inicio <= $3::date
+       AND fa.fecha_fin >= $2::date`,
+    [parseInt(unidadId, 10), fecha_inicio, fecha_fin]
+  );
+  return rows;
+}
+
 async function countUpcomingBookings() {
   const { rows } = await query(
     'SELECT COUNT(*)::int AS total FROM fechas_apartadas WHERE fecha_fin >= CURRENT_DATE'
@@ -217,5 +252,6 @@ module.exports = {
   updateBooking,
   deleteBooking,
   blockWholePosada,
+  findConflictingBookings,
   countUpcomingBookings,
 };
